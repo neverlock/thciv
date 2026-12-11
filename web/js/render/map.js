@@ -558,8 +558,11 @@ function drawBandEdge(ctx, w, r0, r1, c0, c1, s) {
 // --- state names (screen space) ------------------------------------------------------------------------------------
 
 export function stateLabelAlpha(lbl, Rpx, s) {
-  const px = lbl.size * s;
-  return smoothstep(8, 13, px) * (1 - smoothstep(13, 22, Rpx));
+  // Floor the size so a small province's Thai name is already legible at the overview,
+  // and keep labels up until a close zoom. The old window faded them out at the same
+  // scale a long name finally became large enough to read.
+  const px = Math.min(Math.max(lbl.size * s, 11), 24);
+  return smoothstep(8, 11, px) * (1 - smoothstep(46, 64, Rpx));
 }
 
 // Cells per state (for sizing postal-code labels of small states). Cached on w.
@@ -582,35 +585,26 @@ function drawStateLabels(ctx, vp, w, Rpx) {
   // Biggest labels first; a label that would collide with one already placed is dropped.
   const order = [...w.stateLabels].sort((a, b) => b.size - a.size);
   const placed = [];
-  for (const lbl of order) {
-    let a = stateLabelAlpha(lbl, Rpx, s);
-    if (a < 0.02) continue;
-    let px = Math.min(lbl.size * s, 110);
-    const abbr = lbl.text.length <= 3;
-    if (abbr) {
-      // Small states (DE, RI, CT, NJ, MD, DC...): a modest postal code that must fit the state on screen.
-      const extent = Math.sqrt(cells[lbl.state] || 1) * Rpx * 1.6;
-      px = Math.min(px, 15, extent * 0.42);
-      if (px < 9) continue;
-      a = Math.min(a, smoothstep(9, 11, px));
-    }
-    const sx = (lbl.x - vp.x0) * s, sy = (lbl.y - vp.y0) * s;
-    if (sx < -600 || sy < -200 || sx > vp.cssW + 600 || sy > vp.cssH + 200) continue;
-    // Axis-aligned box of the rotated text (approximate width from the em estimate).
-    const tw = px * (lbl.text.length * 0.78 + LABEL_SPACING * (lbl.text.length - 1)), th = px * 0.8;
+  const latinCode = (text) => /^[A-Za-z]{1,3}$/.test(text);
+  const boxFor = (lbl, px, sx, sy) => {
+    const tw = px * ([...lbl.text].length * 0.7 + LABEL_SPACING * Math.max(0, [...lbl.text].length - 1));
+    const th = px * 0.8;
     const c = Math.abs(Math.cos(lbl.angle)), sn = Math.abs(Math.sin(lbl.angle));
     const bw = (tw * c + th * sn) / 2, bh = (tw * sn + th * c) / 2;
-    const box = [sx - bw, sy - bh, sx + bw, sy + bh];
-    if (placed.some((p) => box[0] < p[2] && p[0] < box[2] && box[1] < p[3] && p[1] < box[3])) continue;
-    placed.push(box);
+    return [sx - bw, sy - bh, sx + bw, sy + bh];
+  };
+  const overlaps = (box) => placed.some((p) => box[0] < p[2] && p[0] < box[2] && box[1] < p[3] && p[1] < box[3]);
+  const drawOne = (lbl, px, a) => {
+    const code = latinCode(lbl.text);
+    const sx = (lbl.x - vp.x0) * s, sy = (lbl.y - vp.y0) * s;
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(lbl.angle);
-    ctx.font = `${abbr ? "bold " : ""}${px.toFixed(1)}px ${LABEL_FONT}`;
-    ctx.lineWidth = Math.max(abbr ? 2.5 : 1.5, px * 0.07);
-    ctx.strokeStyle = `rgba(25,18,10,${(abbr ? 0.6 : 0.45) * a})`;
-    ctx.fillStyle = `rgba(255,246,222,${(abbr ? 0.8 : 0.72) * a})`;
-    const gap = px * (abbr ? 0.12 : LABEL_SPACING);
+    ctx.font = `${code ? "bold " : ""}${px.toFixed(1)}px ${LABEL_FONT}`;
+    ctx.lineWidth = Math.max(code ? 2.5 : 1.5, px * 0.07);
+    ctx.strokeStyle = `rgba(25,18,10,${(code ? 0.6 : 0.45) * a})`;
+    ctx.fillStyle = `rgba(255,246,222,${(code ? 0.8 : 0.72) * a})`;
+    const gap = px * (code ? 0.12 : LABEL_SPACING);
     if (spaced) {
       ctx.letterSpacing = `${gap.toFixed(1)}px`;
       // letterSpacing also adds space after the last glyph; shift by half of it to stay centred.
@@ -629,7 +623,32 @@ function drawStateLabels(ctx, vp, w, Rpx) {
       ctx.textAlign = "center";
     }
     ctx.restore();
-  }
+  };
+  const consider = (lbl, allowOverlap) => {
+    let a = stateLabelAlpha(lbl, Rpx, s);
+    if (a < 0.02) return false;
+    let px = Math.min(Math.max(lbl.size * s, 11), 24);
+    if (latinCode(lbl.text)) {
+      // Small states (DE, RI, CT, NJ, MD, DC...): a modest postal code that must fit the state on screen.
+      const extent = Math.sqrt(cells[lbl.state] || 1) * Rpx * 1.6;
+      px = Math.min(px, 15, extent * 0.42);
+      if (px < 9) return false;
+      a = Math.min(a, smoothstep(9, 11, px));
+    }
+    const sx = (lbl.x - vp.x0) * s, sy = (lbl.y - vp.y0) * s;
+    if (sx < -600 || sy < -200 || sx > vp.cssW + 600 || sy > vp.cssH + 200) return false;
+    const box = boxFor(lbl, px, sx, sy);
+    if (!allowOverlap && overlaps(box)) return false;
+    // A second pass may share an edge with a neighbour, but not sit on top of a label already drawn.
+    if (allowOverlap && placed.some((p) => sx > p[0] && sx < p[2] && sy > p[1] && sy < p[3])) return false;
+    placed.push(box);
+    drawOne(lbl, px, a);
+    return true;
+  };
+  const missed = [];
+  for (const lbl of order) if (!consider(lbl, false)) missed.push(lbl);
+  // Zoomed-out Thai names are wide. Place any that were crowded, as long as the anchor itself is free.
+  for (const lbl of missed) consider(lbl, true);
 }
 
 // --- per-frame overlay ------------------------------------------------------------------------------------------

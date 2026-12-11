@@ -288,7 +288,7 @@ function computeStateLabels(w) {
       return 3.46 * Math.sqrt(Math.max(vxx * uy * uy - 2 * vxy * ux * uy + vyy * ux * ux, 0)) + grid.W;
     };
     const depth = (dist[a] + 0.7) * 2 * grid.H; // how thick the state is at the anchor
-    const name = states[s].name.toUpperCase();
+    const name = states[s].name;
     // Try the PCA angle (slightly preferred), horizontal and halfway; keep the largest text that stays inside.
     const tries = [angle, 0, angle / 2].filter((t, k, arr) => arr.findIndex((u) => Math.abs(u - t) < 0.03) === k);
     const bestFit = (text) => {
@@ -301,9 +301,11 @@ function computeStateLabels(w) {
       return pick;
     };
     let pick = bestFit(name);
-    // Names that cannot be set at a readable size fall back to the postal code (capped, so it stays modest).
-    if (pick.size < 18 && states[s].abbr) {
-      pick = bestFit(states[s].abbr);
+    // A short letter code can stand in for a name that will not fit (US postal abbreviations).
+    // A numeric province code is not a name, so it is never drawn in place of the Thai name.
+    const abbr = String(states[s].abbr || "");
+    if (pick.size < 18 && /^[A-Za-z]{1,3}$/.test(abbr)) {
+      pick = bestFit(abbr);
       pick.size = Math.min(pick.size, 40);
     }
     labels.push({ state: s, text: pick.text, x: pick.x, y: pick.y, angle: pick.angle, size: pick.size, depth: dist[a] });

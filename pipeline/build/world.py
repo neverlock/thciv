@@ -11,6 +11,7 @@ from collections import Counter
 from ..core.geo import MapProjection, Shape, ShapeIndex
 from ..core.hexgrid import SQRT3, HexGrid
 from ..core.store import load_interim, save_interim, write_web
+from .district_names import thai_district
 from .thai_util import norm_name, pad_geoid, synthetic_geoid
 
 REQUIRES = ["geoboundaries", "wikidata_names", "cod_ps", "natural_earth", "etopo", "worldcover"]
@@ -309,12 +310,12 @@ def build() -> None:
         if hit is None:
             synth_n[fips] = synth_n.get(fips, 0) + 1
             geoid = synthetic_geoid(fips, synth_n[fips])
-            thai = names["districts"].get(norm_name(raw["name_en"])) or raw["name_en"]
+            thai = thai_district(names["districts"], raw["name_en"]) or raw["name_en"]
             unmatched.append(raw["name_en"])
         else:
             used_codes.add(hit["pcode"])
             geoid = pad_geoid(hit["pcode"])
-            thai = names["districts"].get(norm_name(hit["name_en"])) or names["districts"].get(norm_name(raw["name_en"])) or raw["name_en"]
+            thai = thai_district(names["districts"], hit["name_en"], raw["name_en"]) or raw["name_en"]
         counties.append({"geoid": geoid, "name": thai, "state_fips": fips, "rings": raw["rings"], "matched": hit is not None})
     counties.sort(key=lambda c: c["geoid"])
     print(f"    {len(counties)} districts, {sum(1 for c in counties if not c['matched'])} without a COD-PS code")
