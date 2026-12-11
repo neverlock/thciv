@@ -15,7 +15,7 @@ const TOGGLES = [
   { id: "rail", label: "ทางรถไฟ", icon: "t-rail", def: true, title: "ทางรถไฟจาก OpenStreetMap", layers: ["rail"] },
   { id: "hubs", label: "ท่าเรือและท่าอากาศยาน", icon: "d-harbor", def: true, title: "ท่าเรือจาก OpenStreetMap และท่าอากาศยานจาก OurAirports", layers: ["hubs"] },
   { id: "military", label: "การทหาร", icon: "m-army", def: true, title: "พื้นที่ทหารที่มีชื่อใน OpenStreetMap", layers: ["forts", "restricted", "plates"] },
-  { id: "wonders", label: "สิ่งมหัศจรรย์", icon: "w-landmark", def: true, title: "มรดกโลก และอุทยานที่กรอบขอบเขตกว้างที่สุด", layers: ["wonders", "protected", "plates"] },
+  { id: "wonders", label: "สิ่งมหัศจรรย์", icon: "w-landmark", def: true, title: "มรดกโลก อุทยานที่กรอบขอบเขตกว้างที่สุด และมหาวิทยาลัย", layers: ["wonders", "protected", "plates"] },
   { id: "trade", label: "เส้นทางค้า", icon: "t-trade", def: false, title: "ไม่มีตารางขนส่งระหว่างจังหวัดแบบเปิด จึงไม่มีเส้นทาง", layers: ["trade"] },
 ];
 

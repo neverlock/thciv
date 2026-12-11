@@ -3,7 +3,8 @@
 Province population, GPP and growth come from the NESDC table (พ.ศ. 2560–2566).
 City locations and city populations (except Bangkok) come from Natural Earth pop_max.
 GPP is not copied onto a city unless the city is Bangkok, which is both the capital and a province.
-Food, production, science and culture stay null: the downloaded table has no industry split.
+Food, production, science and culture are Labour Force Survey worker counts. A group stays
+null when any of its cells is n.a. Gold stays the NESDC total for every province.
 """
 
 from __future__ import annotations
@@ -18,9 +19,10 @@ from ..core.store import load_interim, write_web
 from .cities import add_ranks, free_cell, nearest_land, ring_search
 from .growth import rate
 from .states import land_shares
+from ..parse.nso_lfs import yield_workers
 from .thai_util import INDUSTRIES, YIELD_KEYS, YIELDS, econ, norm_name, null_yields, rank_yields
 
-REQUIRES = ["_world", "world.json", "nesdc_gpp", "populated_places", "wikidata_names", "resources.json"]
+REQUIRES = ["_world", "world.json", "nesdc_gpp", "nso_lfs", "populated_places", "wikidata_names", "resources.json"]
 PRODUCES = ["cities.json", "nation.json", "states.json"]
 
 YEAR = 2566
@@ -48,6 +50,50 @@ def _fold(name: str) -> str:
     return (name or "").replace("ฎ", "ฏ").replace(" ", "")
 
 
+def _jobs(row: dict) -> dict:
+    def n(key):
+        value = row.get(key)
+        return None if value is None else int(value)
+
+    electricity, water = n("electricity"), n("water")
+    return {
+        "agriculture": n("agriculture"),
+        "mining": n("mining"),
+        "manufacturing": n("manufacturing"),
+        "utilities": None if electricity is None or water is None else electricity + water,
+        "construction": n("construction"),
+        "trade": n("trade"),
+        "transport": n("transport"),
+        "hospitality": n("hospitality"),
+        "information": n("information"),
+        "finance": n("finance"),
+        "real_estate": n("real_estate"),
+        "professional": n("professional"),
+        "admin_support": n("admin_support"),
+        "public": n("public"),
+        "education": n("education"),
+        "health": n("health"),
+        "arts": n("arts"),
+        "other": n("other"),
+    }
+
+
+def _unemployment(row: dict):
+    # The survey prints the rate in percent (0.8 means 0.8%). The map stores a 0..1 fraction.
+    percent = row.get("unemployment_percent")
+    return None if percent is None else round(percent / 100, 5)
+
+
+def _labour(table, name):
+    if name in table:
+        return table[name]
+    folded = _fold(name)
+    for key, value in table.items():
+        if _fold(key) == folded:
+            return value
+    return None
+
+
 def _series(table, name):
     if name in table:
         return table[name]
@@ -62,6 +108,7 @@ def build() -> None:
     world = load_interim("_world")
     wjson = json.loads((WEB_DATA / "world.json").read_text())
     gpp = load_interim("nesdc_gpp")["provinces"]
+    labour_table = load_interim("nso_lfs")
     place_src = load_interim("populated_places")["places"]
     labels = load_interim("wikidata_names")
     grid = HexGrid(**world["grid"])
@@ -89,10 +136,20 @@ def build() -> None:
         pop, pop0 = _people(now.get("pop_thousands")), _people(then.get("pop_thousands"))
         gdp = _baht(now.get("gpp_million"))
         g = rate(pop, pop0)
+        labour = _labour(labour_table["provinces"], s["name"])
+        if not labour:
+            raise SystemExit(f"labour-force table has no row for {s['name']}")
         yields = null_yields()
         yields["gold"] = gdp
-        rows.append({"meta": s, "pop": pop, "pop0": pop0, "gdp": gdp, "growth": g, "yields": yields,
-                     "per_capita": now.get("per_capita")})
+        for key, value in yield_workers(labour).items():
+            yields[key] = value
+        employed = labour.get("employed")
+        rows.append({
+            "meta": s, "pop": pop, "pop0": pop0, "gdp": gdp, "growth": g, "yields": yields,
+            "per_capita": now.get("per_capita"), "jobs": _jobs(labour),
+            "employed": None if employed is None else int(employed),
+            "unemployment": _unemployment(labour),
+        })
     if any(r["pop"] is None or r["gdp"] is None for r in rows):
         bad = [r["meta"]["name"] for r in rows if r["pop"] is None or r["gdp"] is None]
         raise SystemExit(f"NESDC {YEAR} is missing population or GPP for {bad}")
@@ -117,7 +174,7 @@ def build() -> None:
         rec = {
             "fips": s["fips"], "abbr": s["abbr"], "name": s["name"],
             **econ(population=r["pop"], gdp=r["gdp"], gdp_year=YEAR, growth=r["growth"], growth_years=window,
-                   yields=r["yields"]),
+                   employed=r["employed"], unemployment=r["unemployment"], yields=r["yields"], jobs=r["jobs"]),
             "land": land_shares(wjson, i),
             "energy": {
                 "unit": "MW", "total": sum(by_type.values()), "by_type": by_type,
@@ -133,12 +190,18 @@ def build() -> None:
     nat_pop = sum(r["pop"] for r in rows)
     nat_pop0 = sum(r["pop0"] for r in rows)
     nat_gdp = sum(r["gdp"] for r in rows)
+    kingdom = labour_table["kingdom"]
     nat_yields = null_yields()
     nat_yields["gold"] = nat_gdp
-    nation_econ = econ(population=nat_pop, gdp=nat_gdp, gdp_year=YEAR, growth=rate(nat_pop, nat_pop0),
-                       growth_years=window, yields=nat_yields)
+    for key, value in yield_workers(kingdom).items():
+        nat_yields[key] = value
+    nation_econ = econ(
+        population=nat_pop, gdp=nat_gdp, gdp_year=YEAR, growth=rate(nat_pop, nat_pop0),
+        growth_years=window, employed=int(kingdom["employed"]), unemployment=_unemployment(kingdom),
+        yields=nat_yields, jobs=_jobs(kingdom),
+    )
     write_web("nation.json", {
-        "vintage": f"สศช. ผลิตภัณฑ์จังหวัดและประชากร พ.ศ. {YEAR}",
+        "vintage": f"สศช. ผลิตภัณฑ์จังหวัดและประชากร พ.ศ. {YEAR} และสำรวจภาวะการทำงาน ไตรมาส 4 พ.ศ. 2568",
         "year": YEAR,
         "gdp_vintage": f"สศช. ผลิตภัณฑ์จังหวัด ณ ราคาประจำปี พ.ศ. {YEAR}",
         "nation": nation_econ,
@@ -205,12 +268,14 @@ def build() -> None:
         prov_row = next(r for r in rows if r["meta"]["fips"] == fips)
         if is_bkk:
             pop, gdp, growth, yields = prov_row["pop"], prov_row["gdp"], prov_row["growth"], dict(prov_row["yields"])
+            employed, unemployment, jobs = prov_row["employed"], prov_row["unemployment"], prov_row["jobs"]
             series = {str(y): _people((_series(gpp, prov_name).get(str(y)) or {}).get("pop_thousands"))
                       for y in range(2560, YEAR + 1)}
             pop_series = series if all(v and v > 0 for v in series.values()) else None
             growth_years = window
         else:
             pop, gdp, growth, yields = d["pop"], None, None, null_yields()
+            employed, unemployment, jobs = None, None, None
             pop_series, growth_years = None, None
         fp = {cell}
         for _ring, n in ring_search(grid, cell, 4):
@@ -225,7 +290,8 @@ def build() -> None:
             "states": [states_geo[prov]["abbr"]], "metro": bool(is_bkk or pop >= 100_000), "capital": is_bkk,
             "x": round(d["x"], 1), "y": round(d["y"], 1), "cell": cell,
             **econ(population=pop, gdp=gdp, gdp_year=YEAR if gdp is not None else None, growth=growth,
-                   growth_years=growth_years, yields=yields),
+                   growth_years=growth_years, employed=employed, unemployment=unemployment,
+                   yields=yields, jobs=jobs),
             "counties": members, "footprint": sorted(fp), "pop_series": pop_series,
         })
     cities.sort(key=lambda c: -c["population"])

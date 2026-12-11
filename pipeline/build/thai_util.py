@@ -7,20 +7,20 @@ import re
 
 YIELD_KEYS = ["food", "production", "gold", "science", "culture"]
 
-# Gold is NESDC gross provincial product. The other four yields are value-added of
-# industry groups. The all-province open table we could download has only the total,
-# so those four stay null (see thai_economy). Labels are Thai.
+# Gold is NESDC gross provincial product in baht. The other four yields are worker
+# counts from the NSO Labour Force Survey, the same industry groups as usaciv.
+# A yield is null when any of its survey cells is "n.a." (unpublished, not zero).
 YIELDS = [
-    {"key": "food", "icon": "y-food", "emoji": "🌾", "label": "อาหาร", "color": "#7fbf3f", "unit": "thb",
-     "description": "มูลค่าเพิ่มสาขาเกษตรกรรม การป่าไม้ และการประมง ถ้ามีตารางสาขาครบ 77 จังหวัด ตอนนี้ยังไม่มีไฟล์เปิดที่ครบ จึงเป็นค่าว่าง ไม่ใส่ 0"},
-    {"key": "production", "icon": "y-production", "emoji": "⚙️", "label": "การผลิต", "color": "#c9843a", "unit": "thb",
-     "description": "มูลค่าเพิ่มสาขาเหมืองแร่ อุตสาหกรรม และการก่อสร้าง ยังไม่มีตารางสาขาที่ครบทุกจังหวัดในไฟล์ที่ดาวน์โหลดได้ จึงเป็นค่าว่าง"},
+    {"key": "food", "icon": "y-food", "emoji": "🌾", "label": "อาหาร", "color": "#7fbf3f", "unit": "workers",
+     "description": "ผู้มีงานทำสาขาเกษตรกรรม การป่าไม้ และการประมง จากการสำรวจภาวะการทำงานของประชากร ไตรมาส 4 พ.ศ. 2568 ถ้ารายงานเขียน n.a. ช่องนี้ว่าง"},
+    {"key": "production", "icon": "y-production", "emoji": "⚙️", "label": "การผลิต", "color": "#c9843a", "unit": "workers",
+     "description": "ผู้มีงานทำสาขาเหมืองแร่ การผลิต และการก่อสร้าง รวมกัน ถ้าสาขาใดในสามนี้เป็น n.a. ทั้งผลผลิตว่าง ไม่นำช่องที่เหลือมาบวกเอง"},
     {"key": "gold", "icon": "y-gold", "emoji": "🪙", "label": "ทอง", "color": "#e0b53a", "unit": "thb",
-     "description": "ผลิตภัณฑ์จังหวัด (GPP) ณ ราคาประจำปี จาก สศช. หน่วยในไฟล์เป็นล้านบาท เก็บในข้อมูลเป็นบาท"},
-    {"key": "science", "icon": "y-science", "emoji": "🔬", "label": "วิทยาศาสตร์", "color": "#4a86d6", "unit": "thb",
-     "description": "มูลค่าเพิ่มสาขาการศึกษาและกิจกรรมวิชาชีพวิทยาศาสตร์ ยังไม่มีตารางสาขาที่ครบทุกจังหวัด จึงเป็นค่าว่าง"},
-    {"key": "culture", "icon": "y-culture", "emoji": "🎭", "label": "วัฒนธรรม", "color": "#c25b9a", "unit": "thb",
-     "description": "มูลค่าเพิ่มสาขาศิลปะ ความบันเทิง และนันทนาการ ยังไม่มีตารางสาขาที่ครบทุกจังหวัด จึงเป็นค่าว่าง"},
+     "description": "ผลิตภัณฑ์จังหวัด (GPP) ณ ราคาประจำปี จาก สศช. หน่วยในไฟล์เป็นล้านบาท เก็บในข้อมูลเป็นบาท ครบ 77 จังหวัด"},
+    {"key": "science", "icon": "y-science", "emoji": "🔬", "label": "วิทยาศาสตร์", "color": "#4a86d6", "unit": "workers",
+     "description": "ผู้มีงานทำสาขากิจกรรมวิชาชีพ วิทยาศาสตร์ และวิชาการ รวมกับข้อมูลข่าวสารและการสื่อสาร ถ้าสาขาใดเป็น n.a. ผลผลิตว่าง"},
+    {"key": "culture", "icon": "y-culture", "emoji": "🎭", "label": "วัฒนธรรม", "color": "#c25b9a", "unit": "workers",
+     "description": "ผู้มีงานทำสาขาศิลปะ ความบันเทิง และนันทนาการ ถ้าช่องเป็น n.a. ผลผลิตว่าง"},
 ]
 
 INDUSTRIES = {
@@ -97,7 +97,7 @@ def null_yields() -> dict:
 
 
 def econ(*, population, gdp=None, gdp_year=None, growth=None, growth_years=None, employed=None,
-         yields=None, jobs=None) -> dict:
+         unemployment=None, yields=None, jobs=None) -> dict:
     return {
         "population": population,
         "employed": employed,
@@ -106,7 +106,7 @@ def econ(*, population, gdp=None, gdp_year=None, growth=None, growth_years=None,
         "median_income": None,
         "median_rent": None,
         "home_value": None,
-        "unemployment": None,
+        "unemployment": unemployment,
         "rent_burden": None,
         "gdp": gdp,
         "gdp_year": gdp_year,

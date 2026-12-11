@@ -1,4 +1,9 @@
-"""Roads, rail, ports and airports. No traffic, tonnage or passenger counts are published in these extracts."""
+"""Roads, rail, ports and airports.
+
+Passenger movements are filled only for AOT's six airports. Every other airport
+keeps a null count. Icon size follows that count: L at 25 million or more, M at
+8 million or more, S below that, and N when the count was not published.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +18,7 @@ from ..core.store import load_interim, write_web
 from .cities import nearest_land
 from .infrastructure import links_of, sample_cells
 
-REQUIRES = ["_world", "world.json", "osm_th", "airports"]
+REQUIRES = ["_world", "world.json", "osm_th", "airports", "aot_passengers"]
 PRODUCES = ["infrastructure.json"]
 
 
@@ -70,6 +75,7 @@ def build() -> None:
     wjson = json.loads((WEB_DATA / "world.json").read_text())
     osm = load_interim("osm_th")
     airports = load_interim("airports")["airports"]
+    aot = {r["iata"]: r for r in load_interim("aot_passengers")["airports"]}
     grid = HexGrid(**world["grid"])
     proj = MapProjection(**world["projection"])
     owner = world["owner"]
@@ -119,22 +125,35 @@ def build() -> None:
             continue
         x, y, cell = placed
         st, geoid = meta(cell)
+        code = a.get("iata") or ""
+        pax = aot.get(code)
+        if pax:
+            count = pax["passengers_2025"]
+            hub = "L" if count >= 25_000_000 else "M" if count >= 8_000_000 else "S"
+            year, prev = 2568, pax["passengers_2024"]
+        else:
+            count, hub, year, prev = None, "N", None, None
         airs.append({
-            "id": a.get("iata") or a["id"], "name": a["name"], "city": a.get("municipality"),
-            "hub": "L" if a["type"] == "large_airport" else "M",
-            "enplanements": None, "enplanements_prev": None, "cargo_lbs": None, "year": None,
+            "id": code or a["id"], "name": a["name"], "city": a.get("municipality"),
+            "hub": hub,
+            "enplanements": count, "enplanements_prev": prev, "cargo_lbs": None, "year": year,
             "x": round(x, 1), "y": round(y, 1), "cell": cell, "county": geoid, "cbsa": None, "state": st,
         })
     write_web("infrastructure.json", {
         "version": 1,
-        "vintage": {"roads": "OpenStreetMap", "rail": "OpenStreetMap", "ports": "OpenStreetMap", "airports": "OurAirports"},
-        "sources": ["osm_th", "airports"],
+        "vintage": {"roads": "OpenStreetMap", "rail": "OpenStreetMap", "ports": "OpenStreetMap",
+                    "airports": "OurAirports และรายงานประจำปี ทอท. 2025"},
+        "sources": ["osm_th", "airports", "aot_passengers"],
         "rules": {
             "roads": "ทางหลวง OSM ที่เป็น motorway หรือ trunk หรือ primary ที่มีเลขสายไม่เกิน 3 หลัก "
                      "สุ่มทุก 4 กม. แล้วต่อเป็นเส้นระหว่างจุดกึ่งกลางหกเหลี่ยม ชั้น 0 คือ motorway ชั้น 1 คือสายอื่น ไม่มีปริมาณจราจร",
             "rail": "ทางรถไฟ OSM ที่ไม่ใช่ทางแยกหรือหลา ชั้น 0 คืองานที่ใช้แท็ก usage=main หรือไม่ได้ระบุ ชั้น 1 คือสายอื่น",
             "ports": "จุดและพื้นที่ที่ OSM แท็กเป็นท่าเรือและมีชื่อ ไม่มีตัวเลขปริมาณสินค้า จึงเป็นค่าว่าง",
-            "airports": "ท่าอากาศยานขนาดใหญ่และขนาดกลางจาก OurAirports ไม่มีจำนวนผู้โดยสารในไฟล์ จึงเป็นค่าว่าง",
+            "airports": "ตำแหน่งจาก OurAirports เฉพาะขนาดใหญ่และขนาดกลาง "
+                        "จำนวนผู้โดยสารใส่เฉพาะ 6 ท่าของ ทอท. จากรายงานประจำปี 2025 "
+                        "นิยามคือขาเข้า+ขาออก+ผู้โดยสารผ่าน ปี พ.ศ. 2568 "
+                        "ไอคอน L เมื่อผู้โดยสารตั้งแต่ 25 ล้าน M ตั้งแต่ 8 ล้าน S ต่ำกว่านั้น "
+                        "ท่าที่ไม่มีในรายงานเป็นชั้น N และจำนวนว่าง",
         },
         "road_classes": [{"id": "motorway", "name": "ทางหลวงพิเศษ"}, {"id": "national", "name": "ทางหลวงแผ่นดิน"}],
         "rail_tiers": [{"id": "main", "name": "สายหลัก"}, {"id": "secondary", "name": "สายรอง"}],

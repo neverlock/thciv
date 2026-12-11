@@ -8,7 +8,7 @@ from pathlib import Path
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, write_web
 
-REQUIRES = ["_world", "world.json", "counties.json", "states.json"]
+REQUIRES = ["_world", "world.json", "counties.json", "states.json", "nso_lfs", "nso_ses"]
 PRODUCES = ["lenses.json"]
 
 RAMPS = {
@@ -68,12 +68,41 @@ def build() -> None:
 
     gpp = [None] * n
     growth = [None] * n
+    unemployment = [None] * n
     for i in range(n):
         if owner[i] < 0:
             continue
         st = states[owner[i]]
         gpp[i] = st.get("gpp_per_capita")
         growth[i] = st.get("growth")
+        unemployment[i] = st.get("unemployment")
+    lfs = load_interim("nso_lfs")["provinces"]
+    income_table = load_interim("nso_ses")["provinces"]
+
+    def folded(table, name):
+        if name in table:
+            return table[name]
+        key = name.replace("ฎ", "ฏ").replace(" ", "")
+        for label, value in table.items():
+            if label.replace("ฎ", "ฏ").replace(" ", "") == key:
+                return value
+        return None
+
+    income = [None] * n
+    higher = [None] * n
+    for i in range(n):
+        if owner[i] < 0:
+            continue
+        name = states[owner[i]]["name"]
+        pay = folded(income_table, name)
+        if pay is None:
+            raise SystemExit(f"household income has no row for {name}")
+        income[i] = pay
+        row = folded(lfs, name)
+        if not row or not row.get("pop15") or row.get("higher") is None:
+            higher[i] = None
+        else:
+            higher[i] = row["higher"] / row["pop15"]
     elev = [wjson["elev"][i] if owner[i] >= 0 else None for i in range(n)]
     forest = [None if owner[i] < 0 or not wjson["cover"][i] else wjson["pct"]["forest"][i] / 100 for i in range(n)]
     crop = [None if owner[i] < 0 or not wjson["cover"][i] else wjson["pct"]["crop"][i] / 100 for i in range(n)]
@@ -89,6 +118,15 @@ def build() -> None:
               "สัดส่วนประชากรอายุ 60 ปีขึ้นไป จาก COD-PS", spread_district("elder_share"), note_dist, RAMPS["neutral"]),
         _lens("gpp_pc", "prosperity", "ผลิตภัณฑ์ต่อหัว", "l-income", "🪙", "บาท/คน/ปี", "thb", "log", "neutral", "nesdc_gpp",
               "ผลิตภัณฑ์จังหวัดต่อหัว พ.ศ. 2566 ที่ สศช. เผยแพร่ ไม่ใช่รายได้ครัวเรือน", gpp, note_prov, RAMPS["money"]),
+        _lens("income", "prosperity", "รายได้ครัวเรือน", "l-income", "🏠", "บาท/เดือน", "thb", "log", "good", "nso_ses",
+              "รายได้เฉลี่ยต่อเดือนต่อครัวเรือน พ.ศ. 2566 จากการสำรวจภาวะเศรษฐกิจและสังคมของครัวเรือน", income,
+              "เป็นค่าเฉลี่ยของครัวเรือน ไม่ใช่รายได้ต่อหัวและไม่ใช่ผลิตภัณฑ์จังหวัด ตารางนี้ไม่มีรายจ่ายหรือหนี้", RAMPS["money"]),
+        _lens("unemployment", "people", "ว่างงาน", "l-people", "📉", "สัดส่วน", "pct", "linear", "bad", "nso_lfs",
+              "อัตราว่างงานไตรมาส 4 พ.ศ. 2568 จากสำรวจภาวะการทำงานของประชากร รายงานเป็นร้อยละ เก็บเป็นสัดส่วน", unemployment,
+              "จังหวัดที่รายงานเขียน n.a. เป็นค่าว่าง ไม่ใส่ 0", RAMPS["neutral"]),
+        _lens("higher_ed", "people", "อุดมศึกษา", "l-people", "🎓", "สัดส่วน", "pct", "linear", "good", "nso_lfs",
+              "ผู้จบอุดมศึกษาต่อประชากรอายุ 15 ปีขึ้นไป ไตรมาส 4 พ.ศ. 2568 ไม่ใช่จำนวนนักเรียนของกระทรวงศึกษาธิการ", higher,
+              "สถิติรายจังหวัดของกระทรวงศึกษาธิการดาวน์โหลดไม่ได้จากที่สร้างข้อมูล จึงใช้ตารางการศึกษานี้แทน", RAMPS["people"]),
         _lens("growth", "people", "การเพิ่มของประชากร", "l-growth", "📈", "สัดส่วน", "float", "linear", "neutral", "nesdc_gpp",
               f"ประชากรจังหวัด พ.ศ. 2566 เทียบกับ 2564 จากตารางเดียวกับผลิตภัณฑ์จังหวัด", growth,
               "เป็นประชากรในตาราง สศช. ไม่ใช่ทะเบียนราษฎร์รายเดือน", RAMPS["neutral"]),
@@ -102,7 +140,7 @@ def build() -> None:
               "ความสูงเฉลี่ยของจุด ETOPO1 บนบกในหกเหลี่ยม", elev, None, RAMPS["neutral"]),
     ]
     write_web("lenses.json", {
-        "vintage": "COD-PS 2023, สศช. 2566, WorldCover 2021, ETOPO1",
+        "vintage": "COD-PS 2023, สศช. 2566, สำรวจแรงงาน 2568, สำรวจครัวเรือน 2566, WorldCover 2021, ETOPO1",
         "groups": [
             {"id": "people", "name": "คน"},
             {"id": "prosperity", "name": "เศรษฐกิจ"},
