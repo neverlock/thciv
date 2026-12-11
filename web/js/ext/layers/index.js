@@ -11,12 +11,12 @@ import { makeLayers } from "./layers.js";
 import { tips } from "./tips.js";
 
 const TOGGLES = [
-  { id: "roads", label: "Roads", icon: "t-road", def: true, title: "Interstates and major highways (Natural Earth, as map art)", layers: ["roads"] },
-  { id: "rail", label: "Railroads", icon: "t-rail", def: true, title: "Main and secondary rail lines (Natural Earth, as map art)", layers: ["rail"] },
-  { id: "hubs", label: "Ports & airports", icon: "d-harbor", def: true, title: "USACE principal ports by tonnage, FAA primary and cargo airports", layers: ["hubs"] },
-  { id: "military", label: "Military", icon: "m-army", def: true, title: "DoD installations as forts, the largest ranges as restricted ground", layers: ["forts", "restricted", "plates"] },
-  { id: "wonders", label: "Wonders", icon: "w-landmark", def: true, title: "Most-visited parks, top research universities and curated landmarks", layers: ["wonders", "protected", "plates"] },
-  { id: "trade", label: "Trade routes", icon: "t-trade", def: false, title: "The 40 largest freight flows between states (FAF5 estimates)", layers: ["trade"] },
+  { id: "roads", label: "ถนน", icon: "t-road", def: true, title: "ทางหลวงพิเศษและทางหลวงแผ่นดินจาก OpenStreetMap", layers: ["roads"] },
+  { id: "rail", label: "ทางรถไฟ", icon: "t-rail", def: true, title: "ทางรถไฟจาก OpenStreetMap", layers: ["rail"] },
+  { id: "hubs", label: "ท่าเรือและท่าอากาศยาน", icon: "d-harbor", def: true, title: "ท่าเรือจาก OpenStreetMap และท่าอากาศยานจาก OurAirports", layers: ["hubs"] },
+  { id: "military", label: "การทหาร", icon: "m-army", def: true, title: "พื้นที่ทหารที่มีชื่อใน OpenStreetMap", layers: ["forts", "restricted", "plates"] },
+  { id: "wonders", label: "สิ่งมหัศจรรย์", icon: "w-landmark", def: true, title: "มรดกโลก และอุทยานที่กรอบขอบเขตกว้างที่สุด", layers: ["wonders", "protected", "plates"] },
+  { id: "trade", label: "เส้นทางค้า", icon: "t-trade", def: false, title: "ไม่มีตารางขนส่งระหว่างจังหวัดแบบเปิด จึงไม่มีเส้นทาง", layers: ["trade"] },
 ];
 
 export function install(app) {

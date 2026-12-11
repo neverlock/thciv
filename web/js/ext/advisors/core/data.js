@@ -66,18 +66,18 @@ export function buildData(app) {
   // --- fields ---------------------------------------------------------------------------------------------------
   const F = (key, label, format, o = {}) => ({ key, label, format, unit: o.unit || null, higher_is: o.higher_is || "neutral", source: o.source || "", description: o.description || "", lens: o.lens || null, group: o.group || "Economy", derived: !!o.derived });
   const econFields = (src) => [
-    F("population", "Population", "int", { unit: "people", source: src, group: "People", description: `Residents (${vintage}, B01003).`, lens: "density" }),
-    F("growth", "Growth", "signed", { unit: "population change", higher_is: "neutral", source: "pep_population", group: "People", description: `Population change ${(nat.growth_years || []).join("–")} (Census population estimates, same borders both years).` }),
-    F("gdp", "GDP", "money", { unit: "$ per year", source: "bea_gdp", description: `${nation.gdp_vintage || "BEA"}: GDP in current dollars, counted where the work is done.` }),
-    F("gdp_pc", "GDP per person", "usd", { unit: "$ per resident", higher_is: "good", source: "bea_gdp", description: "GDP ÷ residents (BEA GDP year ÷ ACS population year)." }),
-    F("median_income", "Income", "usd", { unit: "median household income", higher_is: "good", source: src, group: "Prosperity", description: `Median household income (${vintage}).`, lens: "income" }),
-    F("median_rent", "Rent", "usd", { unit: "median gross rent / month", source: src, group: "Prosperity", description: `Median gross rent per month (${vintage}).` }),
-    F("home_value", "Home value", "usd", { unit: "median home value", source: src, group: "Prosperity", description: `Median value of owner-occupied homes (${vintage}).`, lens: "home" }),
-    F("affordability", "Home value ÷ income", "ratio", { unit: "years of income", higher_is: "bad", group: "Prosperity", description: "Median home value ÷ median household income: how many years of income a typical home costs.", derived: true }),
-    F("rent_burden", "Rent ÷ income", "pct", { unit: "median rent × 12 ÷ median income", higher_is: "bad", source: src, group: "Prosperity", description: "Median rent × 12 ÷ median household income (a ratio of medians, not the share of renters who are burdened)." }),
-    F("unemployment", "Unemployment", "pct", { unit: "unemployed ÷ labour force", higher_is: "bad", source: src, group: "Prosperity", description: `Unemployed ÷ civilian labour force (${vintage}, B23025).` }),
-    F("employed", "Employed", "int", { unit: "employed residents", source: src, description: `Employed residents, where they live (${vintage}).` }),
-    ...(nation.yields || []).filter((y) => y.unit !== "usd").map((y) => F(`y_${y.key}`, `${y.label} workers`, "int", { unit: "workers", source: src, group: "Yields", description: y.description })),
+    F("population", "ประชากร", "int", { unit: "คน", source: src, group: "People", description: `ประชากร (${vintage})`, lens: "density" }),
+    F("growth", "การเพิ่มของประชากร", "signed", { unit: "สัดส่วน", higher_is: "neutral", source: "nesdc_gpp", group: "People", description: `การเปลี่ยนประชากร ${(nat.growth_years || []).join("–")} จากตาราง สศช.` }),
+    F("gdp", "ผลิตภัณฑ์", "money", { unit: "บาทต่อปี", source: "nesdc_gpp", description: `${nation.gdp_vintage || "สศช."}: ผลิตภัณฑ์จังหวัด ณ ราคาประจำปี` }),
+    F("gdp_pc", "ผลิตภัณฑ์ต่อหัว", "thb", { unit: "บาทต่อคน", higher_is: "good", source: "nesdc_gpp", description: "ผลิตภัณฑ์จังหวัดหารด้วยประชากรในปีเดียวกัน" }),
+    F("median_income", "รายได้", "thb", { unit: "บาท", higher_is: "good", source: src, group: "Prosperity", description: "ไม่มีตารางรายได้ครัวเรือนรายจังหวัดในชุดนี้", lens: "income" }),
+    F("median_rent", "ค่าเช่า", "thb", { unit: "บาทต่อเดือน", source: src, group: "Prosperity", description: "ไม่มีตารางค่าเช่า" }),
+    F("home_value", "มูลค่าบ้าน", "thb", { unit: "บาท", source: src, group: "Prosperity", description: "ไม่มีตารางมูลค่าบ้าน", lens: "home" }),
+    F("affordability", "มูลค่าบ้าน ÷ รายได้", "ratio", { unit: "ปีของรายได้", higher_is: "bad", group: "Prosperity", description: "คำนวณไม่ได้เพราะไม่มีรายได้และมูลค่าบ้าน", derived: true }),
+    F("rent_burden", "ค่าเช่า ÷ รายได้", "pct", { unit: "", higher_is: "bad", source: src, group: "Prosperity", description: "ไม่มีตารางนี้" }),
+    F("unemployment", "ว่างงาน", "pct", { unit: "", higher_is: "bad", source: src, group: "Prosperity", description: "ไม่มีตารางอัตราว่างงานรายจังหวัด" }),
+    F("employed", "ผู้มีงานทำ", "int", { unit: "คน", source: src, description: "ไม่มีตารางผู้มีงานทำรายจังหวัด" }),
+    ...(nation.yields || []).filter((y) => y.unit !== "usd" && y.unit !== "thb").map((y) => F(`y_${y.key}`, y.label, "int", { unit: "", source: src, group: "Yields", description: y.description })),
   ];
   const rollupFields = () => counties ? [...ROLLUP.map((k) => {
     const f = counties.fields.find((x) => x.key === k);

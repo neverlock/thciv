@@ -18,14 +18,19 @@ R_EARTH_KM = 6371.0088
 
 
 class Albers:
-    """Albers equal-area conic, standard USGS parameters for the lower 48."""
+    """Albers equal-area conic. Defaults are a Thailand-centred projection
+    (standard parallels 7°N and 18.5°N, origin 13°N, 101°E)."""
 
-    def __init__(self, lat1=29.5, lat2=45.5, lat0=37.5, lon0=-96.0):
+    def __init__(self, lat1=7.0, lat2=18.5, lat0=13.0, lon0=101.0):
+        self.lat1, self.lat2, self.lat0, self.lon0_deg = lat1, lat2, lat0, lon0
         p1, p2, p0 = map(math.radians, (lat1, lat2, lat0))
         self.lon0 = math.radians(lon0)
         self.n = (math.sin(p1) + math.sin(p2)) / 2
         self.c = math.cos(p1) ** 2 + 2 * self.n * math.sin(p1)
         self.rho0 = R_EARTH_KM * math.sqrt(self.c - 2 * self.n * math.sin(p0)) / self.n
+
+    def params(self) -> dict:
+        return {"lat1": self.lat1, "lat2": self.lat2, "lat0": self.lat0, "lon0": self.lon0_deg}
 
     def __call__(self, lon: float, lat: float) -> tuple[float, float]:
         rho = R_EARTH_KM * math.sqrt(self.c - 2 * self.n * math.sin(math.radians(lat))) / self.n
@@ -82,9 +87,13 @@ class MapProjection:
     min_x: float
     max_y: float
     margin: float
+    lat1: float = 7.0
+    lat2: float = 18.5
+    lat0: float = 13.0
+    lon0: float = 101.0
 
     def __post_init__(self):
-        self._albers = Albers()
+        self._albers = Albers(self.lat1, self.lat2, self.lat0, self.lon0)
 
     def __call__(self, lon: float, lat: float) -> tuple[float, float]:
         x, y = self._albers(lon, lat)
@@ -95,7 +104,10 @@ class MapProjection:
         return self._albers.inverse(x + self.min_x - self.margin, self.max_y + self.margin - y)
 
     def to_dict(self) -> dict:
-        return {"min_x": self.min_x, "max_y": self.max_y, "margin": self.margin}
+        return {
+            "min_x": self.min_x, "max_y": self.max_y, "margin": self.margin,
+            **self._albers.params(),
+        }
 
 
 def ring_contains(ring: list[tuple[float, float]], x: float, y: float) -> bool:

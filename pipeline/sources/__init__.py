@@ -10,11 +10,14 @@ import importlib
 import pkgutil
 
 from ..core.source import Source
+from ..legacy_us import US_SOURCE_MODULES
 
 
 def _discover() -> list[Source]:
     found: dict[str, Source] = {}
     for m in pkgutil.iter_modules(__path__):
+        if m.name in US_SOURCE_MODULES:
+            continue
         mod = importlib.import_module(f"{__name__}.{m.name}")
         for obj in vars(mod).values():
             if (

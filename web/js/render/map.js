@@ -494,7 +494,7 @@ function drawResources(ctx, vp, w, r0, r1, c0, c1, Rpx, filterSpec = null) {
     ctx.globalAlpha = 1;
   }
 
-  ctx.font = "700 9px -apple-system, system-ui, sans-serif";
+  ctx.font = '700 9px "Sarabun", "Noto Sans Thai", sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const [[sx, sy, size], n] of extras) {

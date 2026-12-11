@@ -372,12 +372,14 @@ function speckle(g, S, r, n, dark, light) {
 
 // Albers equal-area conic of the pipeline (pipeline/core/geo.py Albers + MapProjection); keep in sync.
 const RAD = Math.PI / 180;
-const ALBERS = (() => {
-  const RE = 6371.0088, p1 = 29.5 * RAD, p2 = 45.5 * RAD, p0 = 37.5 * RAD;
-  const n = (Math.sin(p1) + Math.sin(p2)) / 2;
-  const c = Math.cos(p1) ** 2 + 2 * n * Math.sin(p1);
-  return { RE, n, c, rho0: (RE * Math.sqrt(c - 2 * n * Math.sin(p0))) / n, lon0: -96 };
-})();
+function albersOf(p) {
+  const RE = 6371.0088;
+  const lat1 = (p?.lat1 ?? 7) * RAD, lat2 = (p?.lat2 ?? 18.5) * RAD, lat0 = (p?.lat0 ?? 13) * RAD;
+  const n = (Math.sin(lat1) + Math.sin(lat2)) / 2;
+  const c = Math.cos(lat1) ** 2 + 2 * n * Math.sin(lat1);
+  // lon0 stays in degrees: geo() adds it to a degree-valued inverse, same as the original US constant.
+  return { RE, n, c, rho0: (RE * Math.sqrt(c - 2 * n * Math.sin(lat0))) / n, lon0: p?.lon0 ?? 101 };
+}
 // The shipped grid's projection (data/interim/_world.json), used when world.json does not carry `projection`.
 const SHIPPED_PROJ = { min_x: -2350.109311515341, max_y: 1559.2228881834299, margin: 200, grid: [25, 117, 90] };
 const geoTables = new WeakMap();
@@ -398,7 +400,7 @@ function geoTable(w) {
 function geo(w, i) {
   const t = geoTable(w);
   if (t && Number.isNaN(t.lon[i])) {
-    const { RE, n, c, rho0, lon0 } = ALBERS;
+    const { RE, n, c, rho0, lon0 } = albersOf(t.p);
     const X = w.grid.cx(i) + t.p.min_x - t.p.margin, Y = t.p.max_y + t.p.margin - w.grid.cy(i);
     const dy = rho0 - Y, rho = Math.hypot(X, dy);
     const s = (c - ((rho * n) / RE) ** 2) / (2 * n);
@@ -453,7 +455,8 @@ function fieldRegion(w, i) {
     // n·(lon − lon0) per 3° band keeps them aligned with the real section lines.
     const band = Math.floor((t.lon[i] + 130) / 3);
     const lonMid = band * 3 - 130 + 1.5;
-    return { key: `p${band}`, ang: -ALBERS.n * (lonMid - ALBERS.lon0) * RAD, ox: band * 37.3, oy: band * 23.9 };
+    const A = albersOf(w?.raw?.projection);
+    return { key: `p${band}`, ang: -A.n * (lonMid - A.lon0), ox: band * 37.3, oy: band * 23.9 };
   }
   // Metes-and-bounds country (or no projection): an irregular direction per ~280 km region.
   const bx = Math.floor(w.grid.cx(i) / 280), by = Math.floor(w.grid.cy(i) / 280);

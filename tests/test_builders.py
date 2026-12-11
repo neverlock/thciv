@@ -20,6 +20,9 @@ def fake(name, requires, produces, run_last=False, file=None, log=None):
     m.__file__ = str(file) if file else __file__
 
     def build():
+        # Coarse clocks can stamp an output and the next input in the same tick, which
+        # the staleness check (>=) treats as stale. A short pause keeps the test stable.
+        time.sleep(0.02)
         if log is not None:
             log.append(name)
         for out in produces:

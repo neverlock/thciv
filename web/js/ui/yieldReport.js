@@ -37,10 +37,10 @@ export function count3(n) {
   if (!fin(n)) return "–";
   const a = Math.abs(n);
   const sig = (d, unit) => (n / d).toFixed(a / d >= 100 ? 0 : a / d >= 10 ? 1 : 2) + unit;
-  if (a >= 1e12) return sig(1e12, "T");
-  if (a >= 1e9) return sig(1e9, "B");
-  if (a >= 1e6) return sig(1e6, "M");
-  if (a >= 1e4) return sig(1e3, "K");
+  if (a >= 1e12) return sig(1e12, " ล้านล้าน");
+  if (a >= 1e9) return sig(1e9, " พันล้าน");
+  if (a >= 1e6) return sig(1e6, " ล้าน");
+  if (a >= 1e4) return sig(1e3, " พัน");
   return int(n);
 }
 
@@ -58,7 +58,7 @@ export function statDefs(nation) {
   const yields = (nation?.yields || []).map((y) => ({
     key: y.key,
     label: y.label,
-    name: y.key === "gold" ? `${y.label} (GDP)` : y.label,
+    name: y.key === "gold" ? `${y.label} (ผลิตภัณฑ์จังหวัด)` : y.label,
     color: y.color,
     yield: y,
     unit: y.unit,
@@ -68,13 +68,13 @@ export function statDefs(nation) {
   }));
   return [
     {
-      key: "population", label: "Population", name: "Population", color: "#e8dcc0", iconId: "pop", emoji: "👥", unit: "people",
-      description: "Residents (ACS B01003).", source: nation?.vintage || "", value: n.population ?? null,
+      key: "population", label: "ประชากร", name: "ประชากร", color: "#e8dcc0", iconId: "pop", emoji: "👥", unit: "คน",
+      description: "ประชากรจากตารางผลิตภัณฑ์จังหวัดของ สศช.", source: nation?.vintage || "", value: n.population ?? null,
     },
     ...yields,
     {
-      key: "unemployment", label: "Unemployment", name: "Unemployment rate", color: "#e8dcc0", iconId: "unemployment", emoji: "😐",
-      unit: "rate", description: "Unemployed ÷ civilian labour force (ACS B23025).", source: nation?.vintage || "", value: n.unemployment ?? null,
+      key: "unemployment", label: "ว่างงาน", name: "อัตราว่างงาน", color: "#e8dcc0", iconId: "unemployment", emoji: "😐",
+      unit: "สัดส่วน", description: "ไม่มีตารางอัตราว่างงานรายจังหวัดในชุดข้อมูลนี้", source: nation?.vintage || "", value: n.unemployment ?? null,
     },
   ];
 }

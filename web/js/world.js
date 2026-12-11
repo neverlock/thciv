@@ -312,8 +312,8 @@ function computeStateLabels(w) {
 }
 
 // State-name letter spacing (fraction of the font size); map.js draws with the same values.
-export const LABEL_FONT = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
-export const LABEL_SPACING = 0.32;
+export const LABEL_FONT = '"Sarabun", "Noto Sans Thai", serif';
+export const LABEL_SPACING = 0.04;
 let measureCtx = null;
 /** Width of `text` in em at LABEL_FONT with LABEL_SPACING between letters (falls back to an estimate). */
 function labelEm(text) {

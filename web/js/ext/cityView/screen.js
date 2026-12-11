@@ -13,12 +13,12 @@ import { citizensHtml, mountCitizens } from "./citizens.js";
 import { badgeHtml, cityDistricts, districtsHtml } from "./districts.js";
 
 const TABS = [
-  ["citizens", "Citizens", "pop"],
-  ["districts", "Districts", "l-developed"],
-  ["economy", "Economy", "y-gold"],
-  ["workforce", "Workforce", "y-production"],
-  ["resources", "Resources", "resources"],
-  ["compare", "Compare", "layers"],
+  ["citizens", "พลเมือง", "pop"],
+  ["districts", "เขต", "l-developed"],
+  ["economy", "เศรษฐกิจ", "y-gold"],
+  ["workforce", "กำลังคน", "y-production"],
+  ["resources", "ทรัพยากร", "resources"],
+  ["compare", "เปรียบเทียบ", "layers"],
 ];
 
 const signed = (g, d = 1) => (g == null ? "–" : `${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(d)}%`);

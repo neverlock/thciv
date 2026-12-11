@@ -9,7 +9,16 @@ const COVER_ICON = { forest_deciduous: "l-forest", forest_evergreen: "l-forest",
 const inkOn = (hex) => {
   try { return /^#[0-9a-f]{6}$/i.test(hex || "") && luminance(parseHex(hex)) > 0.4 ? "#1c1710" : "#f8f0d8"; } catch { return "#f8f0d8"; }
 };
-const CATEGORY = { energy: "Energy", mineral: "Minerals", agri: "Agriculture" };
+const CATEGORY = { energy: "พลังงาน", mineral: "แร่", agri: "เกษตร" };
+const PAGE_TH = {
+  "About this map": "เกี่ยวกับแผนที่",
+  Yields: "ผลผลิต",
+  States: "จังหวัด",
+  Terrain: "ภูมิประเทศ",
+  Lenses: "เลนส์",
+  Resources: "ทรัพยากร",
+  Sources: "แหล่งข้อมูล",
+};
 
 export function initPedia(data) {
   const modal = document.getElementById("pedia");
@@ -24,14 +33,15 @@ export function initPedia(data) {
   const pages = {
     "About this map": () => `
       ${h2("pedia", "📖", "About this map")}
-      <p>This is the real United States, drawn like a strategy game. Nothing is invented: every tile, city and
-      number comes from public data, listed under <i>Sources</i>.</p>
-      <h4>How it's built</h4>
-      <p>The lower 48 states are projected (Albers equal-area) and cut into ${data.world.grid.cols}×${data.world.grid.rows}
-      hexes, each ${data.world.grid.radius * 2} km corner to corner. Each hex belongs to the state and county under its centre.
-      Terrain comes from elevation samples inside each hex.</p>
-      <p><b>Cities</b> are the metropolitan and micropolitan areas published in the ACS 1-year estimates (the Census Bureau
-      includes areas of roughly 65,000+ people, so a few now fall slightly below that), placed at their principal city. Their numbers cover the whole metro area, not just the city proper.</p>
+      <p>นี่คือประเทศไทยจากข้อมูลเปิด วาดแบบเกมกลยุทธ์ ตัวเลขทุกตัวมาจากแหล่งที่ระบุใน<i>แหล่งข้อมูล</i>
+      ช่องที่ไม่มีตารางจะว่าง ไม่ใส่ 0 แทน ดัดแปลงจาก usaciv ของ Andrej Karpathy (สัญญาอนุญาต MIT)</p>
+      <h4>แผนที่ประกอบอย่างไร</h4>
+      <p>ประเทศถูกฉายด้วย Albers เท่าพื้นที่ แล้วตัดเป็นหกเหลี่ยม ${data.world.grid.cols}×${data.world.grid.rows}
+      ช่อง ระยะมุมถึงมุม ${data.world.grid.radius * 2} กม. แต่ละช่องเป็นของจังหวัดและอำเภอที่จุดกึ่งกลางตกอยู่
+      ภูมิประเทศมาจากจุดความสูง ETOPO1 สิ่งปกคลุมดินมาจาก ESA WorldCover</p>
+      <p><b>เมือง</b>คือที่ตั้งจาก Natural Earth ประชากรของเมืองเป็น pop_max ของแหล่งนั้น
+      ยกเว้นกรุงเทพมหานครซึ่งใช้ประชากรและผลิตภัณฑ์จังหวัดของ สศช. เพราะเป็นทั้งเมืองหลวงและจังหวัด
+      ผลผลิตอาหาร การผลิต วิทยาศาสตร์ และวัฒนธรรมว่าง เพราะไฟล์ผลิตภัณฑ์จังหวัดที่ดาวน์โหลดได้มีแค่ยอดรวม</p>
       <h4>Controls</h4>
       <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a city or a state to open it ·
       / or ⌘K to search · L to cycle lenses · R to show or hide resources · ? for all shortcuts · Esc to close.</p>
@@ -136,7 +146,7 @@ export function initPedia(data) {
       b.setAttribute("aria-current", on ? "page" : "false");
     });
   };
-  nav.innerHTML = `<div class="hd">Almanac</div>` + Object.keys(pages).map((p) => `<button data-page="${esc(p)}">${esc(p)}</button>`).join("");
+  nav.innerHTML = `<div class="hd">สารานุกรม</div>` + Object.keys(pages).map((p) => `<button data-page="${esc(p)}">${esc(PAGE_TH[p] || p)}</button>`).join("");
   nav.onclick = (e) => {
     const b = e.target.closest("button[data-page]");
     if (b) show(b.dataset.page);

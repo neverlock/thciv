@@ -39,7 +39,7 @@ def save_interim(name: str, data: dict, *, vintage: str | None = None) -> None:
     }
     if files is not None:
         payload["files"] = sorted(str(f) for f in files)
-    atomic_write_text(INTERIM / f"{name}.json", json.dumps(payload, separators=(",", ":")))
+    atomic_write_text(INTERIM / f"{name}.json", json.dumps(payload, separators=(",", ":"), ensure_ascii=False))
 
 
 def load_interim_payload(name: str) -> dict:
@@ -54,6 +54,6 @@ def load_interim(name: str) -> Any:
 
 
 def write_web(name: str, data: Any) -> None:
-    text = json.dumps(data, separators=(",", ":"), allow_nan=False)
+    text = json.dumps(data, separators=(",", ":"), allow_nan=False, ensure_ascii=False)
     atomic_write_text(WEB_DATA / name, text)
     print(f"    → web/data/{name} ({len(text) / 1e3:.0f} kB)")
