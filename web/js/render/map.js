@@ -557,65 +557,82 @@ function drawBandEdge(ctx, w, r0, r1, c0, c1, s) {
 
 // --- state names (screen space) ------------------------------------------------------------------------------------
 
-export function stateLabelAlpha(lbl, Rpx, s) {
-  // Floor the size so a small province's Thai name is already legible at the overview,
-  // and keep labels up until a close zoom. The old window faded them out at the same
-  // scale a long name finally became large enough to read.
-  const px = Math.min(Math.max(lbl.size * s, 11), 24);
-  return smoothstep(8, 11, px) * (1 - smoothstep(46, 64, Rpx));
+/** One screen-pixel size for every province at this zoom. It scales with the map and never varies by province. */
+export function provinceLabelPx(Rpx) {
+  return Math.min(16, Math.max(12, Rpx * 1.5));
 }
 
-// Cells per state (for sizing postal-code labels of small states). Cached on w.
-function stateCells(w) {
-  if (!w._stateCells) {
-    const n = new Int32Array(w.raw.states.length);
-    for (const o of w.raw.owner) if (o >= 0) n[o]++;
-    w._stateCells = n;
+/** Province labels are never faded. Kept so older callers still receive a fully opaque label. */
+export function stateLabelAlpha() {
+  return 1;
+}
+
+// Spread overlapping labels by a few pixels. Nothing is removed: a name that still overlaps is drawn anyway.
+function nudgeProvinceLabels(items, maxNudge) {
+  for (let iter = 0; iter < 18; iter++) {
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i], b = items[j];
+        const ax = a.sx + a.ox, ay = a.sy + a.oy;
+        const bx = b.sx + b.ox, by = b.sy + b.oy;
+        const overlapX = a.hw + b.hw + 3 - Math.abs(bx - ax);
+        const overlapY = a.hh + b.hh + 2 - Math.abs(by - ay);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        if (overlapX < overlapY) {
+          const dir = bx >= ax ? 1 : -1;
+          const push = overlapX / 2;
+          a.ox -= dir * push;
+          b.ox += dir * push;
+        } else {
+          const dir = by >= ay ? 1 : -1;
+          const push = overlapY / 2;
+          a.oy -= dir * push;
+          b.oy += dir * push;
+        }
+      }
+    }
+    for (const it of items) {
+      it.ox = Math.max(-maxNudge, Math.min(maxNudge, it.ox));
+      it.oy = Math.max(-maxNudge, Math.min(maxNudge, it.oy));
+    }
   }
-  return w._stateCells;
 }
 
 function drawStateLabels(ctx, vp, w, Rpx) {
   const { s } = vp;
+  const px = provinceLabelPx(Rpx);
   const spaced = "letterSpacing" in ctx;
-  const cells = stateCells(w);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
-  // Biggest labels first; a label that would collide with one already placed is dropped.
-  const order = [...w.stateLabels].sort((a, b) => b.size - a.size);
-  const placed = [];
-  const latinCode = (text) => /^[A-Za-z]{1,3}$/.test(text);
-  const boxFor = (lbl, px, sx, sy) => {
-    const tw = px * ([...lbl.text].length * 0.7 + LABEL_SPACING * Math.max(0, [...lbl.text].length - 1));
-    const th = px * 0.8;
-    const c = Math.abs(Math.cos(lbl.angle)), sn = Math.abs(Math.sin(lbl.angle));
-    const bw = (tw * c + th * sn) / 2, bh = (tw * sn + th * c) / 2;
-    return [sx - bw, sy - bh, sx + bw, sy + bh];
-  };
-  const overlaps = (box) => placed.some((p) => box[0] < p[2] && p[0] < box[2] && box[1] < p[3] && p[1] < box[3]);
-  const drawOne = (lbl, px, a) => {
-    const code = latinCode(lbl.text);
+  const items = [];
+  for (const lbl of w.stateLabels) {
     const sx = (lbl.x - vp.x0) * s, sy = (lbl.y - vp.y0) * s;
+    // Only skip a label that is far outside the view. Every province inside the overview is drawn.
+    if (sx < -400 || sy < -120 || sx > vp.cssW + 400 || sy > vp.cssH + 120) continue;
+    const n = [...lbl.text].length;
+    items.push({ lbl, sx, sy, ox: 0, oy: 0, hw: px * (n * 0.52 + 0.4) / 2, hh: px * 0.48 });
+  }
+  // A nudge of about one hex keeps a name near its province while easing the densest clusters.
+  nudgeProvinceLabels(items, Math.max(px, Rpx * 1.15));
+  const gap = px * LABEL_SPACING;
+  for (const it of items) {
     ctx.save();
-    ctx.translate(sx, sy);
-    ctx.rotate(lbl.angle);
-    ctx.font = `${code ? "bold " : ""}${px.toFixed(1)}px ${LABEL_FONT}`;
-    ctx.lineWidth = Math.max(code ? 2.5 : 1.5, px * 0.07);
-    ctx.strokeStyle = `rgba(25,18,10,${(code ? 0.6 : 0.45) * a})`;
-    ctx.fillStyle = `rgba(255,246,222,${(code ? 0.8 : 0.72) * a})`;
-    const gap = px * (code ? 0.12 : LABEL_SPACING);
+    ctx.translate(it.sx + it.ox, it.sy + it.oy);
+    ctx.font = `${px.toFixed(1)}px ${LABEL_FONT}`;
+    ctx.lineWidth = Math.max(3, px * 0.28);
+    ctx.strokeStyle = "rgba(16,12,8,0.88)";
+    ctx.fillStyle = "rgba(255,248,232,0.96)";
     if (spaced) {
       ctx.letterSpacing = `${gap.toFixed(1)}px`;
-      // letterSpacing also adds space after the last glyph; shift by half of it to stay centred.
-      ctx.strokeText(lbl.text, gap / 2, 0);
-      ctx.fillText(lbl.text, gap / 2, 0);
+      ctx.strokeText(it.lbl.text, gap / 2, 0);
+      ctx.fillText(it.lbl.text, gap / 2, 0);
       ctx.letterSpacing = "0px";
     } else {
-      const widths = [...lbl.text].map((ch) => ctx.measureText(ch).width);
+      const widths = [...it.lbl.text].map((ch) => ctx.measureText(ch).width);
       let x = -(widths.reduce((p, q) => p + q, 0) + gap * (widths.length - 1)) / 2;
       ctx.textAlign = "left";
-      [...lbl.text].forEach((ch, k) => {
+      [...it.lbl.text].forEach((ch, k) => {
         ctx.strokeText(ch, x, 0);
         ctx.fillText(ch, x, 0);
         x += widths[k] + gap;
@@ -623,32 +640,9 @@ function drawStateLabels(ctx, vp, w, Rpx) {
       ctx.textAlign = "center";
     }
     ctx.restore();
-  };
-  const consider = (lbl, allowOverlap) => {
-    let a = stateLabelAlpha(lbl, Rpx, s);
-    if (a < 0.02) return false;
-    let px = Math.min(Math.max(lbl.size * s, 11), 24);
-    if (latinCode(lbl.text)) {
-      // Small states (DE, RI, CT, NJ, MD, DC...): a modest postal code that must fit the state on screen.
-      const extent = Math.sqrt(cells[lbl.state] || 1) * Rpx * 1.6;
-      px = Math.min(px, 15, extent * 0.42);
-      if (px < 9) return false;
-      a = Math.min(a, smoothstep(9, 11, px));
-    }
-    const sx = (lbl.x - vp.x0) * s, sy = (lbl.y - vp.y0) * s;
-    if (sx < -600 || sy < -200 || sx > vp.cssW + 600 || sy > vp.cssH + 200) return false;
-    const box = boxFor(lbl, px, sx, sy);
-    if (!allowOverlap && overlaps(box)) return false;
-    // A second pass may share an edge with a neighbour, but not sit on top of a label already drawn.
-    if (allowOverlap && placed.some((p) => sx > p[0] && sx < p[2] && sy > p[1] && sy < p[3])) return false;
-    placed.push(box);
-    drawOne(lbl, px, a);
-    return true;
-  };
-  const missed = [];
-  for (const lbl of order) if (!consider(lbl, false)) missed.push(lbl);
-  // Zoomed-out Thai names are wide. Place any that were crowded, as long as the anchor itself is free.
-  for (const lbl of missed) consider(lbl, true);
+  }
+  // The headless label check reads this. Every entry was passed to fillText above.
+  if (typeof window !== "undefined") window.__provinceLabels = { px, names: items.map((it) => it.lbl.text) };
 }
 
 // --- per-frame overlay ------------------------------------------------------------------------------------------
