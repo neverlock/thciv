@@ -1,5 +1,10 @@
 # Data contracts (v2)
 
+thciv keeps this file shape so the original map code still reads it. In this
+repository a "state" is a Thai province (จังหวัด) and a "county" is a district
+(อำเภอ). Money is baht. `null` still means the number was not published, never
+a stand-in zero. The in-app Almanac (สารานุกรม) lists the file behind each figure.
+
 The pipeline (Python) and the browser (web/js) agree on these files in `web/data/`. Change a contract here first, then on
 both sides. All coordinates are **map km**: Albers equal-area, origin top-left, y **down** (see `pipeline/core/geo.py`).
 Per-cell arrays have length `grid.cols * grid.rows`, with index `row * cols + col` (pointy-top, odd-r layout, see

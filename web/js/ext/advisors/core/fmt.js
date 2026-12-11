@@ -13,10 +13,10 @@ export function count3(n) {
   if (!fin(n)) return "–";
   const a = Math.abs(n);
   const sig = (d, unit) => (n / d).toFixed(a / d >= 100 ? 0 : a / d >= 10 ? 1 : 2) + unit;
-  if (a >= 1e12) return sig(1e12, "T");
-  if (a >= 1e9) return sig(1e9, "B");
-  if (a >= 1e6) return sig(1e6, "M");
-  if (a >= 1e4) return sig(1e3, "K");
+  if (a >= 1e12) return sig(1e12, " ล้านล้าน");
+  if (a >= 1e9) return sig(1e9, " พันล้าน");
+  if (a >= 1e6) return sig(1e6, " ล้าน");
+  if (a >= 1e4) return sig(1e3, " พัน");
   return int(n);
 }
 
@@ -28,7 +28,7 @@ export function fmtValue(format, v, unit) {
   if (!fin(v)) return "–";
   switch (format) {
     case "int": case "count": return Math.abs(v) >= 1e6 ? count3(v) : int(v);
-    case "usd": return Math.abs(v) >= 1e6 ? money(v) : dollars(v);
+    case "usd": case "thb": return Math.abs(v) >= 1e6 ? money(v) : dollars(v);
     case "money": return money(v);
     case "pct": return pct(v);
     case "signed": return signedPct(v);
@@ -52,7 +52,7 @@ export function fmtCell(format, v, unit) {
   const a = Math.abs(v);
   switch (format) {
     case "int": case "count": return a >= 1e4 ? count3(v) : int(v);
-    case "usd": return a >= 1e4 ? `$${count3(v)}` : dollars(v);
+    case "usd": case "thb": return a >= 1e4 ? money(v) : dollars(v);
     case "money": return money(v);
     case "km2": return a >= 1e5 ? `${count3(v)} km²` : `${int(v)} km²`;
     case "float": return a >= 1e4 ? count3(v) : fmtValue(format, v, unit);
@@ -64,7 +64,7 @@ export function fmtCell(format, v, unit) {
 export function fmtShort(format, v) {
   if (!fin(v)) return "–";
   switch (format) {
-    case "usd": case "money": return money(v);
+    case "usd": case "thb": case "money": return money(v);
     case "pct": return `${+(v * 100).toFixed(Math.abs(v) < 0.1 && v !== 0 ? 1 : 0)}%`;
     case "signed": return `${v > 0 ? "+" : v < 0 ? "−" : ""}${+Math.abs(v * 100).toFixed(1)}%`;
     case "lq": case "ratio": return `×${+v.toFixed(1)}`;

@@ -4,8 +4,8 @@
 import { drawIcon, hasIcon } from "../../js/icons.js";
 import { drawCitizen } from "../../js/render/art/people.js";
 
-export const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
-export const SANS = '-apple-system, "Helvetica Neue", "Segoe UI", system-ui, sans-serif';
+export const SERIF = '"Sarabun", "Noto Sans Thai", serif';
+export const SANS = '"Sarabun", "Noto Sans Thai", sans-serif';
 const GOLD = "#c9a45c", GOLD_HI = "#ecd08e", INK = "#efe4c6", INK_DIM = "#b9ab88";
 
 // --- timing helpers -----------------------------------------------------------------------------------------------

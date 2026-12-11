@@ -211,8 +211,9 @@ export function applyLens(w, lens, band = null) {
 
 // --- state labels ---------------------------------------------------------------------------------------------
 
-// For each state: anchor at the hex farthest from its border (BFS), angle from the PCA of the hex centres of
-// that part of the state (clamped to ±35°), and a font size (km) that fits the state's extent.
+// One anchor per province: the hex farthest from the border (a pole of inaccessibility),
+// nudged toward the centroid when several hexes are equally deep. The on-screen size is
+// not stored here; every province is drawn at the same pixel size.
 function computeStateLabels(w) {
   const { grid } = w;
   const { owner, states } = w.raw;
@@ -235,7 +236,6 @@ function computeStateLabels(w) {
     }
   }
 
-  // Rough centroid per state, used to break ties between equally deep hexes.
   const cxs = new Float64Array(states.length), cys = new Float64Array(states.length), cnt = new Int32Array(states.length);
   for (let i = 0; i < n; i++) {
     const o = owner[i];
@@ -254,114 +254,19 @@ function computeStateLabels(w) {
   }
 
   const labels = [];
-  const seen = new Uint8Array(n);
   for (let s = 0; s < states.length; s++) {
     const a = best[s];
-    if (a < 0) continue;
-    // PCA over the connected part that holds the anchor (Michigan's Lower Peninsula, not both).
-    let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, m = 0;
-    const part = [a];
-    seen[a] = 1;
-    for (let k = 0; k < part.length; k++) {
-      const i = part[k];
-      const x = grid.cx(i), y = grid.cy(i);
-      sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; m++;
-      for (let d = 0; d < 6; d++) {
-        const j = grid.neighbour(i, d);
-        if (j >= 0 && !seen[j] && owner[j] === s) { seen[j] = 1; part.push(j); }
-      }
-    }
-    const mx = sx / m, my = sy / m;
-    const vxx = sxx / m - mx * mx, vyy = syy / m - my * my, vxy = sxy / m - mx * my;
-    const tr = vxx + vyy, det = vxx * vyy - vxy * vxy;
-    const disc = Math.sqrt(Math.max(0, (tr * tr) / 4 - det));
-    const l1 = tr / 2 + disc, l2 = Math.max(tr / 2 - disc, 1);
-    let angle = 0.5 * Math.atan2(2 * vxy, vxx - vyy);
-    if (angle > Math.PI / 2) angle -= Math.PI;
-    if (angle < -Math.PI / 2) angle += Math.PI;
-    if (l1 / l2 < 1.6) angle = 0; // roundish states read best horizontal
-    const lim = (35 * Math.PI) / 180;
-    angle = Math.max(-lim, Math.min(lim, angle));
-    // Extents along/across the text direction (uniform spread: length ≈ 3.46 σ), plus a hex's own size.
-    const across = (ang) => {
-      const ux = Math.cos(ang), uy = Math.sin(ang);
-      return 3.46 * Math.sqrt(Math.max(vxx * uy * uy - 2 * vxy * ux * uy + vyy * ux * ux, 0)) + grid.W;
-    };
-    const depth = (dist[a] + 0.7) * 2 * grid.H; // how thick the state is at the anchor
-    const name = states[s].name.toUpperCase();
-    // Try the PCA angle (slightly preferred), horizontal and halfway; keep the largest text that stays inside.
-    const tries = [angle, 0, angle / 2].filter((t, k, arr) => arr.findIndex((u) => Math.abs(u - t) < 0.03) === k);
-    const bestFit = (text) => {
-      let pick = null;
-      for (const ang of tries) {
-        const f = fitAlong(w, s, a, ang, text, Math.min(0.62 * across(ang), 0.75 * depth, 150));
-        const score = f.size * (ang === angle ? 1.1 : 1);
-        if (!pick || score > pick.score) pick = { ...f, text, angle: ang, score };
-      }
-      return pick;
-    };
-    let pick = bestFit(name);
-    // Names that cannot be set at a readable size fall back to the postal code (capped, so it stays modest).
-    if (pick.size < 18 && states[s].abbr) {
-      pick = bestFit(states[s].abbr);
-      pick.size = Math.min(pick.size, 40);
-    }
-    labels.push({ state: s, text: pick.text, x: pick.x, y: pick.y, angle: pick.angle, size: pick.size, depth: dist[a] });
+    if (a < 0 || !states[s].name) continue;
+    labels.push({
+      state: s, text: states[s].name, x: grid.cx(a), y: grid.cy(a), angle: 0, size: 1,
+    });
   }
   return labels;
 }
 
 // State-name letter spacing (fraction of the font size); map.js draws with the same values.
-export const LABEL_FONT = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
-export const LABEL_SPACING = 0.32;
-let measureCtx = null;
-/** Width of `text` in em at LABEL_FONT with LABEL_SPACING between letters (falls back to an estimate). */
-function labelEm(text) {
-  try {
-    measureCtx ??= document.createElement("canvas").getContext("2d");
-    measureCtx.font = `100px ${LABEL_FONT}`;
-    let wsum = 0;
-    for (const ch of text) wsum += measureCtx.measureText(ch).width;
-    return wsum / 100 + LABEL_SPACING * (text.length - 1);
-  } catch {
-    return text.length * 1.02;
-  }
-}
-
-// Fit `text` on a baseline through hex `a` at angle `ang`, staying inside state `s`: walk the baseline (and
-// two parallel lines at ± half the cap height) both ways until the state ends, re-centre on the free run and
-// size the text to ~92% of it. Iterates because the cap height depends on the size.
-function fitAlong(w, s, a, ang, text, cap) {
-  const { grid } = w, owner = w.raw.owner;
-  const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
-  const em = labelEm(text);
-  const step = grid.H * 0.25;
-  const inside = (x, y) => {
-    const i = grid.cellAt(x, y);
-    return i >= 0 && owner[i] === s;
-  };
-  const run = (x, y, dir) => {
-    let t = 0;
-    while (t < 4000 && inside(x + ux * (t + step) * dir, y + uy * (t + step) * dir)) t += step;
-    return t;
-  };
-  let x = grid.cx(a), y = grid.cy(a), size = cap;
-  for (let it = 0; it < 4; it++) {
-    const h = 0.36 * size; // half the cap height of a serif capital
-    let lo = Infinity, hi = Infinity;
-    for (const off of [0, -h, h]) {
-      const px = x + nx * off, py = y + ny * off;
-      if (!inside(px, py)) { if (off === 0) lo = hi = 0; continue; }
-      lo = Math.min(lo, run(px, py, -1));
-      hi = Math.min(hi, run(px, py, 1));
-    }
-    const len = lo + hi + grid.H * 0.6; // a little slack for the half hex at each end
-    const shift = (hi - lo) / 2;
-    x += ux * shift; y += uy * shift;
-    size = Math.min(cap, (0.92 * len) / em);
-  }
-  return { x, y, size };
-}
+export const LABEL_FONT = '"Sarabun", "Noto Sans Thai", serif';
+export const LABEL_SPACING = 0.02;
 
 
 // --- resources ------------------------------------------------------------------------------------------------

@@ -47,7 +47,7 @@ COVER_KEYS = [
 ]
 PCT_KEYS = ["forest", "crop", "pasture", "grass", "shrub", "wetland", "developed"]
 YIELD_KEYS = ["food", "production", "gold", "science", "culture"]
-LENS_FORMATS = {"int", "usd", "pct", "float", "minutes", "years", "category"}
+LENS_FORMATS = {"int", "usd", "thb", "pct", "float", "minutes", "years", "category"}
 LENS_SCALES = {"log", "linear"}
 HIGHER_IS = {"good", "bad", "neutral"}
 RESOURCE_CATEGORIES = {"energy", "mineral", "agri"}
@@ -127,6 +127,45 @@ def need_keys(r: Report, what: str, obj, keys) -> bool:
         r.fail(f"{what}: missing {', '.join(missing)}")
         return False
     return True
+
+
+def _has_thai(name: str) -> bool:
+    return any("\u0e00" <= ch <= "\u0e7f" for ch in str(name or ""))
+
+
+def _numeric_label(name: str) -> bool:
+    return bool(re.fullmatch(r"\d+", str(name or "").strip()))
+
+
+def _check_place_names(r: Report, states, counties) -> None:
+    """A Thai map must label every province, and every district that has a name, in Thai.
+
+    A numeric province code is not a name. The check runs only when the file is already
+    a Thai map (at least one Thai state name), so the US contract fixtures are left alone.
+    """
+    if not states or not any(isinstance(s, dict) and _has_thai(s.get("name")) for s in states):
+        return
+    if len(states) != 77:
+        r.fail(f"world.json states: a Thai map should have 77 provinces, got {len(states)}")
+    bad_states = []
+    for s in states:
+        if not isinstance(s, dict):
+            continue
+        name = str(s.get("name") or "").strip()
+        code = str(s.get("fips") or s.get("abbr") or "").strip()
+        if not _has_thai(name) or _numeric_label(name) or (code and name == code):
+            bad_states.append(name or code or "?")
+    if bad_states:
+        r.fail(f"world.json states: {len(bad_states)} provinces are not a Thai name: {_sample(bad_states)}")
+    bad_counties = []
+    for c in counties:
+        if not isinstance(c, dict):
+            continue
+        name = str(c.get("name") or "").strip()
+        if not name or _numeric_label(name) or not _has_thai(name) or name == str(c.get("geoid") or ""):
+            bad_counties.append(name or c.get("geoid") or "?")
+    if bad_counties:
+        r.fail(f"world.json counties: {len(bad_counties)} districts are not a Thai name: {_sample(bad_counties)}")
 
 
 def check_cells(r: Report, name: str, arr, n: int, lo=None, hi=None, *, kind="int") -> bool:
@@ -226,6 +265,8 @@ def check_world(r: Report, w) -> dict | None:
                or e.get("key") != COVER_KEYS[e["id"]] or "name" not in e or (e["id"] and not COLOR.match(str(e.get("color", ""))))]
         if bad:
             r.fail(f"world.json tables.cover: {len(bad)} entries don't match the fixed cover ids/keys or lack name/color: {_sample(bad, 2)}")
+
+    _check_place_names(r, states, counties)
 
     rivers = w.get("rivers") or []
     bad = [i for i, rv in enumerate(rivers) if not isinstance(rv, dict) or not {"name", "rank", "pts"} <= rv.keys()
@@ -469,8 +510,8 @@ def check_nation(r: Report, nat) -> list[str]:
                          ["key", "icon", "emoji", "label", "color", "unit", "description"]):
             continue
         keys.append(y["key"])
-        if y["unit"] not in ("workers", "usd") or not COLOR.match(str(y["color"])):
-            r.fail(f"nation.json yield {y['key']}: unit must be workers|usd and color #hex")
+        if y["unit"] not in ("workers", "usd", "thb") or not COLOR.match(str(y["color"])):
+            r.fail(f"nation.json yield {y['key']}: unit must be workers|usd|thb and color #hex")
     if not isinstance(nat["industries"], dict) or not all(isinstance(v, str) for v in nat["industries"].values()):
         r.fail("nation.json: industries must be {key: label}")
     if need_keys(r, "nation.json nation", nat["nation"], ECON_KEYS):
@@ -922,9 +963,12 @@ def builder_checks() -> list[tuple[str, object]]:
     import pkgutil
 
     from . import build as build_pkg
+    from .legacy_us import US_BUILDER_MODULES
 
     out = []
     for m in sorted(pkgutil.iter_modules(build_pkg.__path__), key=lambda m: m.name):
+        if m.name in US_BUILDER_MODULES:
+            continue
         mod = importlib.import_module(f"{build_pkg.__name__}.{m.name}")
         fn = getattr(mod, "check", None)
         if callable(fn):

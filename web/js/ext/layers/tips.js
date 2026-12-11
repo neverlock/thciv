@@ -1,7 +1,7 @@
 // Hover tooltips for the map-art layers (HTML strings; every data value is escaped). Each says where the number comes
 // from and the caveat that matters for it (FAF values are model estimates; bases have no published headcount; the
 // trade arc is a drawing aid; curated landmarks are an editorial pick).
-import { esc, compact, int, pct } from "../../format.js";
+import { esc, compact, int } from "../../format.js";
 import { FORT_KINDS, fortKind, WONDER_KINDS } from "../../render/art/sites.js";
 import { MODE_STYLE } from "../../render/art/improvements.js";
 
@@ -18,7 +18,12 @@ function usd(n) {
   return `$${int(n)}`;
 }
 
-const HUB_NAME = { L: "Large hub", M: "Medium hub", S: "Small hub", N: "Nonhub primary airport" };
+const HUB_NAME = {
+  L: "ผู้โดยสารตั้งแต่ 25 ล้านคน",
+  M: "ผู้โดยสารตั้งแต่ 8 ล้านคน",
+  S: "ผู้โดยสารต่ำกว่า 8 ล้านคน",
+  N: "ไม่มีจำนวนผู้โดยสารในตาราง ทอท.",
+};
 const PORT_TYPE = { coastal: "Coastal port", great_lakes: "Great Lakes port", inland: "Inland river port" };
 
 export const tips = {
@@ -40,12 +45,13 @@ export const tips = {
       let ch = "";
       if (a.enplanements_prev > 0) {
         const r = a.enplanements / a.enplanements_prev - 1;
-        ch = ` (${sign(r)}${Math.abs(r * 100).toFixed(1)}% on ${a.year - 1})`;
+        ch = ` (${sign(r)}${Math.abs(r * 100).toFixed(1)}% จาก พ.ศ. ${a.year - 1})`;
       }
-      lines.push(`<b>${num(a.enplanements)}</b> boardings in ${esc(a.year)}${ch}`);
+      lines.push(`<b>${num(a.enplanements)}</b> ผู้โดยสาร พ.ศ. ${esc(a.year)}${ch}`);
+      lines.push(muted("ขาเข้า + ขาออก + ผู้โดยสารผ่าน จากรายงานประจำปี ทอท. ครอบคลุม 6 ท่า"));
+    } else {
+      lines.push(muted("ไม่มีจำนวนผู้โดยสารที่เผยแพร่ในตารางที่ใช้ จึงไม่ใส่ตัวเลข"));
     }
-    if (a.cargo_lbs != null) lines.push(`All-cargo landed weight ${num(a.cargo_lbs)} lb`);
-    lines.push(muted("FAA CY enplanements and all-cargo data."));
     return lines.join("<br>");
   },
   fort(f, m) {
@@ -74,10 +80,13 @@ export const tips = {
     const rule = m.data.wonders?.rules?.find((r) => r.id === x.rule);
     const mt = x.metrics || {};
     const lines = [`<b>${esc(x.name)}</b> ${muted(esc([x.state].filter(Boolean).join("")))}`];
-    if (x.kind === "university") {
-      lines.push(`${esc(k)} · #${esc(x.rank)} by research spending`);
-      if (mt.rd_usd != null) lines.push(`R&amp;D ${usd(mt.rd_usd)} (FY${esc(mt.year)})${mt.federal_usd != null ? `, ${pct(mt.federal_usd / mt.rd_usd, 0)} federal` : ""}`);
-      if (mt.enrollment != null) lines.push(`${int(mt.enrollment)} students (12-month headcount, ${esc(mt.enrollment_year)})`);
+    if (x.kind === "university" && mt.qs_world) {
+      lines.push(`มหาวิทยาลัย · อันดับ ${esc(x.rank)} ของไทย ใน QS World University Rankings ${esc(mt.year)}`);
+      lines.push(`อันดับโลก ${esc(mt.qs_world)}`);
+      lines.push(muted("จุดอยู่บนหกเหลี่ยมของจังหวัดในรายชื่อ ไม่ใช่พิกัดวิทยาเขต"));
+    } else if (x.kind === "university") {
+      lines.push(`สถาบันในรายชื่อ thaiall.com · ${esc(mt.province || "")}`);
+      lines.push(muted("จุดอยู่บนหกเหลี่ยมของจังหวัดในรายชื่อ ไม่ใช่พิกัดวิทยาเขต และไม่มีจำนวนนักศึกษาในรายชื่อ"));
     } else if (x.curated) {
       lines.push(`${esc(k)} · hand-picked (curated, not ranked by data)`);
       if (mt.visits != null) lines.push(`${num(mt.visits)} recreation visits (${esc(mt.year)})`);

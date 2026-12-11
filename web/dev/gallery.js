@@ -26,8 +26,8 @@ const R = 25; // km, as in world.json
 const TIERS = [8, 14, 28, 60]; // hex radius in css px: far, mid, near, close
 const DPR = Math.min(2, window.devicePixelRatio || 1);
 const opts = { outline: false, lodLabels: true };
-const LABEL = "600 11px -apple-system, system-ui, sans-serif";
-const SERIF = '12px "Palatino Linotype", Palatino, Georgia, serif';
+const LABEL = '600 11px "Sarabun", "Noto Sans Thai", sans-serif';
+const SERIF = '12px "Sarabun", "Noto Sans Thai", serif';
 const inkColor = () => getComputedStyle(document.body).getPropertyValue("--ink").trim() || "#efe4c6";
 const dimColor = () => getComputedStyle(document.body).getPropertyValue("--ink-dim").trim() || "#b9ab88";
 
@@ -159,7 +159,7 @@ function renderTerrain() {
       const words = name.split(" ");
       const half = Math.ceil(words.length / 2);
       const lines = words.length > 1 && name.length > 12 ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : [name];
-      lines.forEach((ln, k) => text(ctx, ln, left + colW * (c + 0.5), 12 + k * 13, { font: "600 11px -apple-system, system-ui, sans-serif" }));
+      lines.forEach((ln, k) => text(ctx, ln, left + colW * (c + 0.5), 12 + k * 13, { font: '600 11px "Sarabun", "Noto Sans Thai", sans-serif' }));
     });
     rowsSpec.forEach((rs, r) => {
       text(ctx, rs.name, 8, top + rowH * (r + 0.5), { align: "left", color: dimColor() });
@@ -293,7 +293,7 @@ function renderCities() {
       }
       worldAt(ctx, px, py, 0, 0, s);
       drawCityTile(ctx, city, 0, 0, R, { Rpx, s, lod: lodFor(Rpx), stateColor: STATE_PALETTE[k % STATE_PALETTE.length], seed: 1000 + k * 37 });
-      if (opts.lodLabels) text(ctx, cityIsDot(city, Rpx) ? "dot" : "tile", px, py + rowH / 2 - 2, { color: dimColor(), font: "10px -apple-system, system-ui, sans-serif" });
+      if (opts.lodLabels) text(ctx, cityIsDot(city, Rpx) ? "dot" : "tile", px, py + rowH / 2 - 2, { color: dimColor(), font: '10px "Sarabun", "Noto Sans Thai", sans-serif' });
     });
   }
 }
@@ -452,7 +452,7 @@ async function renderBanners() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     drawBanners(ctx, cam, w, { cities: order, selectedCity: selected }, nation.yields, nation);
     pick.forEach((p, k) => {
-      text(ctx, p.note, pos[k][0], pos[k][1] + 6, { color: dimColor(), font: "10.5px -apple-system, system-ui, sans-serif" });
+      text(ctx, p.note, pos[k][0], pos[k][1] + 6, { color: dimColor(), font: '10.5px "Sarabun", "Noto Sans Thai", sans-serif' });
     });
   }
 }
@@ -627,7 +627,7 @@ function renderSites() {
           ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
           drawTradeMarker(ctx, it.mk, px, py, 16, MODE_STYLE[{ cart: "truck", boat: "water", rail: "rail", plane: "air", barrel: "pipeline" }[it.mk]].color);
         }
-        text(ctx, it.label, px, py + rowH / 2 - 7, { color: dimColor(), font: "10px -apple-system, system-ui, sans-serif" });
+        text(ctx, it.label, px, py + rowH / 2 - 7, { color: dimColor(), font: '10px "Sarabun", "Noto Sans Thai", sans-serif' });
       });
     }
   }
@@ -660,7 +660,7 @@ function renderCitizens() {
         drawCitizen(ctx, kind, x + sz / 2, y0 + 66 - sz / 2, sz);
         x += sz + 4;
       }
-      text(ctx, CITIZEN_KINDS[kind].label, x0, y0 + 76, { color: dimColor(), align: "left", font: "10.5px -apple-system, system-ui, sans-serif" });
+      text(ctx, CITIZEN_KINDS[kind].label, x0, y0 + 76, { color: dimColor(), align: "left", font: '10.5px "Sarabun", "Noto Sans Thai", sans-serif' });
     });
     // variants, dim and disk
     const c2 = makeCanvas(block, kinds.length * 7 * 30 + 20, 40);

@@ -100,7 +100,9 @@ export function createModel(w) {
       m.rangeById = new Map(m.ranges.map((r) => [r.range.id, r]));
     } else if (name === "wonders") {
       m.wonders = (data?.wonders || []).filter(okCell(w)).map((x, k) => ({
-        kind: "wonder", data: x, cell: x.cell, wkind: x.kind, prio: (x.rank || 99) * 4 + k * 0.01, minRpx: SITE_RULES.wonder.minRpx(),
+        kind: "wonder", data: x, cell: x.cell, wkind: x.kind, prio: (x.rank || 99) * 4 + k * 0.01,
+        // The long institution list appears only when zoomed in. The ten QS wonders stay visible.
+        minRpx: x.rule === "university_list" ? 18 : SITE_RULES.wonder.minRpx(),
         pref: 90, variant: hashStr(x.id) % 3, motif: wonderMotif(x),
       }));
       m.parks = (data?.wonders || []).filter((x) => x.kind === "natural" && Array.isArray(x.cells) && x.cells.length > 1)

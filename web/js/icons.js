@@ -422,6 +422,13 @@ const RAW = {
       T(rrect(20.2, 9.6, 2.4, 4.8, 0.6)),
     ],
   },
+  'r-biomass': {
+    bg: '#3d6b2e',
+    paths: [
+      F('M12 20c-4-3-6-6-6-9a6 6 0 0 1 12 0c0 3-2 6-6 9z'),
+      D('M12 11v6M9.5 13.5c1.2-.4 2.5-.4 5 0', 1.2),
+    ],
+  },
 
   // ---- resources (extraction)
   'r-coal_mine': {

@@ -4,8 +4,8 @@ import { icon } from "../ui/icon.js";
 
 // The address printed on shared images. Set it to the published site (e.g. "example.com/us-atlas"); when left
 // empty, the page's own host and path are used, except on a local dev server, where SITE_FALLBACK is printed.
-export const SITE_URL = "karpathy.ai/usaciv";
-const SITE_FALLBACK = "usaciv";
+export const SITE_URL = "";
+const SITE_FALLBACK = "thciv";
 
 export function siteLabel() {
   if (SITE_URL) return SITE_URL;
@@ -23,9 +23,9 @@ export function siteLabel() {
 export const IMG_W = 1600;
 export const IMG_H = 900;
 export const CAPTION_H = 118;
-const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
-const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
-const CREDIT = "Data: Census ACS, BEA, NOAA, USGS/MRLC, EIA, Natural Earth";
+const SERIF = '"Sarabun", "Noto Sans Thai", serif';
+const SANS = '"Sarabun", "Noto Sans Thai", sans-serif';
+const CREDIT = "ข้อมูล: สศช. COD-PS WorldCover ETOPO OpenStreetMap";
 
 async function copyText(text) {
   try {
@@ -213,7 +213,7 @@ export function initShare(opts) {
   let restore = null;
 
   pop.innerHTML = `
-    <div class="sp-title">Share this view</div>
+    <div class="sp-title">แชร์มุมมองนี้</div>
     <button class="sp-item" data-act="copy">${icon("share", "🔗", { size: 16 })}<span>Copy link</span></button>
     <button class="sp-item" data-act="image">${icon("terrain", "🖼️", { size: 16 })}<span>Download image <span class="muted">1600×900 PNG</span></span></button>
     <div class="sp-status" role="status" aria-live="polite"></div>

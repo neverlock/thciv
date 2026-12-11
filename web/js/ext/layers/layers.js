@@ -157,7 +157,7 @@ export function makeLayers(model, on, { tips = {}, app = null } = {}) {
     sig: () => `v${m.version}|${on.wonders ? 1 : 0}${on.military ? 1 : 0}|${cvKey()}`,
     draw(ctx, vp, w, o) {
       const list = [];
-      if (on.wonders) list.push(...wonders.list(o.Rpx));
+      if (on.wonders) list.push(...wonders.list(o.Rpx).filter((it) => it.data.rule !== "university_list"));
       if (on.military && o.Rpx >= 60) list.push(...forts.list(o.Rpx).filter((it) => it.tier === "major"));
       if (list.length) plaques(ctx, vp, o, list);
     },

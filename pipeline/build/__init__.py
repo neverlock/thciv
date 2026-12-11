@@ -16,10 +16,14 @@ import importlib
 import pkgutil
 from types import ModuleType
 
+from ..legacy_us import US_BUILDER_MODULES
+
 
 def _discover() -> dict[str, ModuleType]:
     mods = {}
     for m in pkgutil.iter_modules(__path__):
+        if m.name in US_BUILDER_MODULES:
+            continue
         mod = importlib.import_module(f"{__name__}.{m.name}")
         if callable(getattr(mod, "build", None)) and hasattr(mod, "PRODUCES"):
             mods[m.name] = mod

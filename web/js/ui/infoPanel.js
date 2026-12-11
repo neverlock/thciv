@@ -18,7 +18,7 @@ export function yieldGrid(nation, yields, ranks = null, rankOf = 0) {
     .map((y) => {
       const v = yields?.[y.key];
       const r = ranks?.[y.key];
-      const label = y.key === "gold" ? "GDP" : y.label;
+      const label = y.label;
       return `<div class="yield-tile" title="${esc(y.label)}${y.key === "gold" ? " (GDP)" : ""}: ${esc(y.description || "")}">
         <div class="ico" style="color:${esc(y.color)}">${glyph(y, 20)}</div>
         <div class="val" style="color:${esc(y.color)}">${yieldValue(y, v)}</div>
@@ -76,9 +76,21 @@ export function industries(o, nation, limit = 0) {
     .join("");
 }
 
+export function sectorBars(o, nation) {
+  const sectors = o.gpp_sectors;
+  if (!sectors) return "";
+  const rows = Object.entries(sectors).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) return "";
+  const total = rows.reduce((sum, [, v]) => sum + v, 0) || 1;
+  const max = rows[0][1];
+  return rows.map(([k, v]) => `<div class="ind"><span aria-hidden="true">${icon(`i-${k}`, DISTRICT_ICON[k] || "•")}</span>
+      <span>${esc(nation.industries?.[k] || k)}</span><span class="n">${money(v)} · ${pct(v / total, 0)}</span>
+      <div class="bar"><i style="width:${(v / max) * 100}%;background:#e0b53a"></i></div></div>`).join("");
+}
+
 export const gdpRow = (o) =>
   o.gdp != null
-    ? `<div class="stat-row"><span class="sl">${icon("y-gold", "💰", { size: 14 })}GDP${o.gdp_year ? ` (${o.gdp_year})` : ""}</span><span><b>${money(o.gdp)}</b>${
+    ? `<div class="stat-row"><span class="sl">${icon("y-gold", "💰", { size: 14 })}ผลิตภัณฑ์${o.gdp_year ? ` (พ.ศ. ${o.gdp_year})` : ""}</span><span><b>${money(o.gdp)}</b>${
         o.population ? `<span class="cmp">${money(o.gdp / o.population)} per person</span>` : ""}</span></div>`
     : "";
 
@@ -90,14 +102,14 @@ export function growthSpan(o, n = null) {
   const p = (g) => `${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(1)}%`;
   const period = yrs ? `${yrs[0]}–${yrs[1]}` : "the last few years";
   const us = Number.isFinite(n?.growth) ? ` (U.S. ${p(n.growth)})` : "";
-  const tip = `Population change ${period}, Census population estimates: ${p(o.growth)}${us}`;
+  const tip = `ประชากรเปลี่ยนช่วง ${period} จากตาราง สศช. ชุดเดียวกัน: ${p(o.growth)}`;
   const cls = o.growth >= 0 ? "good" : "bad";
   return ` · <span class="growth ${cls}" title="${esc(tip)}">${o.growth >= 0 ? "▲" : "▼"} ${Math.abs(o.growth * 100).toFixed(1)}%${
     yrs ? ` <span class="since">since ${yrs[0]}</span>` : ""}</span>`;
 }
 
 export const popLine = (o, extra = "") =>
-  `<div class="cp-pop">${icon("pop", "👥", { size: 16 })} <b>${int(o.population)}</b> people · ${int(o.employed)} employed${extra}</div>`;
+  `<div class="cp-pop">${icon("pop", "👥", { size: 16 })} <b>${int(o.population)}</b> คน · ผู้มีงานทำ ${int(o.employed)}${extra}</div>`;
 
 /**
  * Fill and show the panel.
