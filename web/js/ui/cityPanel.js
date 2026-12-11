@@ -1,7 +1,7 @@
 import { css } from "../color.js";
 import { esc } from "../format.js";
 import { isCapital } from "../world.js";
-import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, showPanel, hidePanel } from "./infoPanel.js";
+import { yieldGrid, amenities, industries, sectorBars, gdpRow, popLine, growthSpan, showPanel, hidePanel } from "./infoPanel.js";
 
 /**
  * ctx: {w, nation, onClose, onPedia, onState(stateIndex)}
@@ -32,7 +32,8 @@ export function openCityPanel(city, ctx) {
     sections: [
       { title: "ผลผลิต", html: `<div class="yield-grid">${yieldGrid(nation, city.yields)}</div>` },
       { title: "เศรษฐกิจ", html: amenities(city, n) + gdpRow(city) },
-      { title: "สาขา", html: industries(city, nation) },
+      city.gpp_sectors && { title: "มูลค่าเพิ่มตามสาขา", html: sectorBars(city, nation) },
+      { title: "ผู้มีงานทำตามสาขา", html: industries(city, nation) },
     ],
     foot: `แหล่งข้อมูล: ${esc(nation.vintage)}${nation.gdp_vintage ? ` · ผลิตภัณฑ์: ${esc(nation.gdp_vintage)}` : ""}`,
     onClose: ctx.onClose,

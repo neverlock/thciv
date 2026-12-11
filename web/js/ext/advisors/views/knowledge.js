@@ -12,6 +12,30 @@ const METRO_MIN = 250000;
 
 export function mount(ctx) {
   const { app, data, el, link } = ctx;
+  const edu = app.data.nation?.education_national;
+  if (edu) {
+    el.insertAdjacentHTML("beforeend", tiles([
+      { label: "ผู้เรียนในระบบ", value: count3(edu.students), sub: `ปีการศึกษา ${edu.year}` },
+      { label: "ครูและผู้สอน", value: count3(edu.teachers), sub: "ในระบบโรงเรียน" },
+      { label: "สถานศึกษา", value: count3(edu.institutions), sub: `กทม. ${count3(edu.bangkok_students)} คน · นอกกทม. ${count3(edu.other_students)} คน` },
+    ]));
+    el.insertAdjacentHTML("beforeend", `<p class="adv-note">${esc(edu.note)} เลนส์อุดมศึกษาบนแผนที่มาจากการสำรวจภาวะการทำงาน ไม่ใช่จากเล่มนี้</p>`);
+    const states = data.levels.states;
+    if (states) {
+      const body = section(el, { title: "มูลค่าเพิ่มสาขาวิทยาศาสตร์", note: "กิจกรรมวิชาชีพและข้อมูลข่าวสาร ปี 2024p จาก สศช. เป็นบาท ไม่ใช่จำนวนผู้มีงานทำ" });
+      const host = document.createElement("div");
+      body.appendChild(host);
+      const list = topBy(states.rows, (r) => r.v.y_science, { n: 12 });
+      barList(host, {
+        rank: true, ariaLabel: "Science value added",
+        rows: list.map((x) => ({ key: x.r.key, label: x.r.name, value: x.v, text: money(x.v), color: "#4a86d6", row: x.r })),
+        onHover: (r) => link.hover(r ? rowsHighlight(states, [r.row]) : null),
+        onClick: (r) => states.focus(r.row),
+      });
+    }
+    el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["moe_statistics", "nesdc_gpp_sectors", "nso_lfs"], []));
+    return {};
+  }
   const n = data.nat;
   const nation = app.data.nation;
   const { metros, counties } = data.levels;

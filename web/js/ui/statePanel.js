@@ -1,7 +1,7 @@
 import { css } from "../color.js";
 import { esc, popShort } from "../format.js";
 import { isCapital } from "../world.js";
-import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, showPanel } from "./infoPanel.js";
+import { yieldGrid, amenities, industries, sectorBars, gdpRow, popLine, growthSpan, showPanel } from "./infoPanel.js";
 
 /**
  * Opens the panel for state `idx` (index into world.json states / states.json).
@@ -41,7 +41,8 @@ export function openStatePanel(idx, ctx) {
     sections: [
       st.yields && { title: "ผลผลิต · อันดับจังหวัด", html: `<div class="yield-grid">${yieldGrid(nation, st.yields, st.ranks, count)}</div>` },
       hasEcon && { title: "เศรษฐกิจ", html: amenities(st, n) + gdpRow(st) },
-      st.jobs && { title: "สาขา", html: industries(st, nation, 8) },
+      st.gpp_sectors && { title: "มูลค่าเพิ่มตามสาขา", html: sectorBars(st, nation) },
+      st.jobs && { title: "ผู้มีงานทำตามสาขา", html: industries(st, nation, 8) },
       { title: "เมืองในจังหวัด", html: cityRows },
       !hasEcon && { title: "ข้อมูล", html: `<p class="muted">ยังไม่มีตัวเลขของจังหวัดนี้</p>` },
     ],

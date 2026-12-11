@@ -116,8 +116,8 @@ def build() -> None:
               "สัดส่วนประชากรอายุ 0–14 ปี จาก COD-PS", spread_district("child_share"), note_dist, RAMPS["people"]),
         _lens("elderly", "people", "อายุ 60 ปีขึ้นไป", "l-people", "🧓", "สัดส่วน", "pct", "linear", "neutral", "cod_ps",
               "สัดส่วนประชากรอายุ 60 ปีขึ้นไป จาก COD-PS", spread_district("elder_share"), note_dist, RAMPS["neutral"]),
-        _lens("gpp_pc", "prosperity", "ผลิตภัณฑ์ต่อหัว", "l-income", "🪙", "บาท/คน/ปี", "thb", "log", "neutral", "nesdc_gpp",
-              "ผลิตภัณฑ์จังหวัดต่อหัว พ.ศ. 2566 ที่ สศช. เผยแพร่ ไม่ใช่รายได้ครัวเรือน", gpp, note_prov, RAMPS["money"]),
+        _lens("gpp_pc", "prosperity", "ผลิตภัณฑ์ต่อหัว", "l-income", "🪙", "บาท/คน/ปี", "thb", "log", "neutral", "nesdc_gpp_sectors",
+              "ผลิตภัณฑ์จังหวัดต่อหัว ปี 2024p (พ.ศ. 2567) ที่ สศช. เผยแพร่ ไม่ใช่รายได้ครัวเรือน", gpp, note_prov, RAMPS["money"]),
         _lens("income", "prosperity", "รายได้ครัวเรือน", "l-income", "🏠", "บาท/เดือน", "thb", "log", "good", "nso_ses",
               "รายได้เฉลี่ยต่อเดือนต่อครัวเรือน พ.ศ. 2566 จากการสำรวจภาวะเศรษฐกิจและสังคมของครัวเรือน", income,
               "เป็นค่าเฉลี่ยของครัวเรือน ไม่ใช่รายได้ต่อหัวและไม่ใช่ผลิตภัณฑ์จังหวัด ตารางนี้ไม่มีรายจ่ายหรือหนี้", RAMPS["money"]),
@@ -126,9 +126,9 @@ def build() -> None:
               "จังหวัดที่รายงานเขียน n.a. เป็นค่าว่าง ไม่ใส่ 0", RAMPS["neutral"]),
         _lens("higher_ed", "people", "อุดมศึกษา", "l-people", "🎓", "สัดส่วน", "pct", "linear", "good", "nso_lfs",
               "ผู้จบอุดมศึกษาต่อประชากรอายุ 15 ปีขึ้นไป ไตรมาส 4 พ.ศ. 2568 ไม่ใช่จำนวนนักเรียนของกระทรวงศึกษาธิการ", higher,
-              "สถิติรายจังหวัดของกระทรวงศึกษาธิการดาวน์โหลดไม่ได้จากที่สร้างข้อมูล จึงใช้ตารางการศึกษานี้แทน", RAMPS["people"]),
-        _lens("growth", "people", "การเพิ่มของประชากร", "l-growth", "📈", "สัดส่วน", "float", "linear", "neutral", "nesdc_gpp",
-              f"ประชากรจังหวัด พ.ศ. 2566 เทียบกับ 2564 จากตารางเดียวกับผลิตภัณฑ์จังหวัด", growth,
+              "สถิติการศึกษา 2568 ไม่มีตารางรายจังหวัด มีแต่ยอดประเทศและกรุงเทพมหานครกับส่วนภูมิภาครวม จึงใช้ตารางการศึกษานี้เป็นเลนส์", RAMPS["people"]),
+        _lens("growth", "people", "การเพิ่มของประชากร", "l-growth", "📈", "สัดส่วน", "float", "linear", "neutral", "nesdc_gpp_sectors",
+              "ประชากรจังหวัดปี 2024p เทียบกับ 2022r จากสมุดงานผลิตภัณฑ์จังหวัดชุดเดียวกัน", growth,
               "เป็นประชากรในตาราง สศช. ไม่ใช่ทะเบียนราษฎร์รายเดือน", RAMPS["neutral"]),
         _lens("forest", "land", "ป่า", "l-forest", "🌲", "สัดส่วน", "pct", "linear", "good", "worldcover",
               "สัดส่วนจุด WorldCover ที่เป็นต้นไม้ในหกเหลี่ยม", forest, "WorldCover มีชั้นต้นไม้ชั้นเดียว", RAMPS["land"]),
@@ -140,7 +140,7 @@ def build() -> None:
               "ความสูงเฉลี่ยของจุด ETOPO1 บนบกในหกเหลี่ยม", elev, None, RAMPS["neutral"]),
     ]
     write_web("lenses.json", {
-        "vintage": "COD-PS 2023, สศช. 2566, สำรวจแรงงาน 2568, สำรวจครัวเรือน 2566, WorldCover 2021, ETOPO1",
+        "vintage": "COD-PS 2023, สศช. 2024p, สำรวจแรงงาน 2568, สำรวจครัวเรือน 2566, WorldCover 2021, ETOPO1",
         "groups": [
             {"id": "people", "name": "คน"},
             {"id": "prosperity", "name": "เศรษฐกิจ"},

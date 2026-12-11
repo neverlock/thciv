@@ -7,20 +7,19 @@ import re
 
 YIELD_KEYS = ["food", "production", "gold", "science", "culture"]
 
-# Gold is NESDC gross provincial product in baht. The other four yields are worker
-# counts from the NSO Labour Force Survey, the same industry groups as usaciv.
-# A yield is null when any of its survey cells is "n.a." (unpublished, not zero).
+# Gold and the other four yields are NESDC value-added at current prices, 2024p.
+# The industry groups match the US map. Labour-force job counts stay in `jobs`.
 YIELDS = [
-    {"key": "food", "icon": "y-food", "emoji": "🌾", "label": "อาหาร", "color": "#7fbf3f", "unit": "workers",
-     "description": "ผู้มีงานทำสาขาเกษตรกรรม การป่าไม้ และการประมง จากการสำรวจภาวะการทำงานของประชากร ไตรมาส 4 พ.ศ. 2568 ถ้ารายงานเขียน n.a. ช่องนี้ว่าง"},
-    {"key": "production", "icon": "y-production", "emoji": "⚙️", "label": "การผลิต", "color": "#c9843a", "unit": "workers",
-     "description": "ผู้มีงานทำสาขาเหมืองแร่ การผลิต และการก่อสร้าง รวมกัน ถ้าสาขาใดในสามนี้เป็น n.a. ทั้งผลผลิตว่าง ไม่นำช่องที่เหลือมาบวกเอง"},
+    {"key": "food", "icon": "y-food", "emoji": "🌾", "label": "อาหาร", "color": "#7fbf3f", "unit": "thb",
+     "description": "มูลค่าเพิ่มสาขาเกษตรกรรม การป่าไม้ และการประมง ปี 2024p จาก สศช. หน่วยในไฟล์เป็นล้านบาท เก็บเป็นบาท"},
+    {"key": "production", "icon": "y-production", "emoji": "⚙️", "label": "การผลิต", "color": "#c9843a", "unit": "thb",
+     "description": "มูลค่าเพิ่มสาขาเหมืองแร่ การผลิต และการก่อสร้าง รวมกัน ปี 2024p จาก สศช."},
     {"key": "gold", "icon": "y-gold", "emoji": "🪙", "label": "ทอง", "color": "#e0b53a", "unit": "thb",
-     "description": "ผลิตภัณฑ์จังหวัด (GPP) ณ ราคาประจำปี จาก สศช. หน่วยในไฟล์เป็นล้านบาท เก็บในข้อมูลเป็นบาท ครบ 77 จังหวัด"},
-    {"key": "science", "icon": "y-science", "emoji": "🔬", "label": "วิทยาศาสตร์", "color": "#4a86d6", "unit": "workers",
-     "description": "ผู้มีงานทำสาขากิจกรรมวิชาชีพ วิทยาศาสตร์ และวิชาการ รวมกับข้อมูลข่าวสารและการสื่อสาร ถ้าสาขาใดเป็น n.a. ผลผลิตว่าง"},
-    {"key": "culture", "icon": "y-culture", "emoji": "🎭", "label": "วัฒนธรรม", "color": "#c25b9a", "unit": "workers",
-     "description": "ผู้มีงานทำสาขาศิลปะ ความบันเทิง และนันทนาการ ถ้าช่องเป็น n.a. ผลผลิตว่าง"},
+     "description": "ผลิตภัณฑ์จังหวัด (GPP) ณ ราคาประจำปี รุ่น 2024p จาก สศช. ครบ 77 จังหวัด หน่วยในไฟล์เป็นล้านบาท"},
+    {"key": "science", "icon": "y-science", "emoji": "🔬", "label": "วิทยาศาสตร์", "color": "#4a86d6", "unit": "thb",
+     "description": "มูลค่าเพิ่มสาขากิจกรรมวิชาชีพ วิทยาศาสตร์ และวิชาการ รวมกับข้อมูลข่าวสารและการสื่อสาร ปี 2024p จาก สศช."},
+    {"key": "culture", "icon": "y-culture", "emoji": "🎭", "label": "วัฒนธรรม", "color": "#c25b9a", "unit": "thb",
+     "description": "มูลค่าเพิ่มสาขาศิลปะ ความบันเทิง และนันทนาการ ปี 2024p จาก สศช."},
 ]
 
 INDUSTRIES = {
